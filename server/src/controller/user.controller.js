@@ -1,0 +1,119 @@
+const { BadRequestError } = require('../core/error.response');
+const { OK } = require('../core/success.response');
+const UserService = require('../services/users.service');
+
+function setCookie(res, token, refreshToken) {
+    // Cookie token
+    res.cookie('token', token, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'Strict',
+        maxAge: 15 * 60 * 1000,
+    });
+
+    // Cookie trạng thái login
+    res.cookie('logged', 1, {
+        httpOnly: false,
+        secure: true,
+        sameSite: 'Strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    // Cookie refreshToken
+    res.cookie('refreshToken', refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'Strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+}
+
+class UserController {
+    async createUser(req, res) {
+        const { fullName, email, password, role, birthDay, phone, address } = req.body;
+        if (!fullName || !email || !password) {
+            throw new BadRequestError('Vui lòng nhập đầy đủ thông tin');
+        }
+
+        const data = await UserService.createUser({ fullName, email, password, role, birthDay, phone, address });
+
+        return new OK({ message: 'Tạo user thành công', metadata: data }).send(res);
+    }
+
+    async login(req, res) {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            throw new BadRequestError('Vui lòng nhập đầy đủ thông tin');
+        }
+        const data = {
+            email,
+            password,
+        };
+        const { user, token, refreshToken } = await UserService.login(data);
+
+        setCookie(res, token, refreshToken);
+        return new OK({ message: 'Đăng nhập thành công', metadata: { user, token, refreshToken } }).send(res);
+    }
+
+    async auth(req, res) {
+        const { id } = req.user;
+        const data = await UserService.authUser(id);
+        new OK({
+            message: 'success',
+            metadata: data,
+        }).send(res);
+    }
+
+    async logout(req, res) {
+        const { id } = req.user;
+        const { status } = await UserService.logout(id);
+        if (status === 200) {
+            res.clearCookie('token');
+            res.clearCookie('refreshToken');
+            res.clearCookie('logged');
+            return new OK({ message: 'success' }).send(res);
+        } else {
+            throw new BadRequestError('Đăng xuất thất bại');
+        }
+    }
+
+    async refreshToken(req, res) {
+        const { refreshToken } = req.cookies;
+        if (!refreshToken) {
+            throw new BadRequestError('Vui lòng đăng nhập lại');
+        }
+        const { token } = await UserService.refreshToken(refreshToken);
+
+        res.cookie('token', token, {
+            httpOnly: true, // Chặn truy cập từ JavaScript (bảo mật hơn)
+            secure: true, // Chỉ gửi trên HTTPS (để đảm bảo an toàn)
+            sameSite: 'Strict', // Chống tấn công CSRF
+            maxAge: 15 * 60 * 1000, // 15 phút
+        });
+
+        res.cookie('logged', 1, {
+            httpOnly: false, // Chặn truy cập từ JavaScript (bảo mật hơn)
+            secure: true, // Chỉ gửi trên HTTPS (để đảm bảo an toàn)
+            sameSite: 'Strict', // Chống tấn công CSRF
+            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
+        });
+
+        const data = {
+            token,
+        };
+
+        return new OK({ message: 'success', metadata: data }).send(res);
+    }
+
+    async getAllUserAdmin(req, res) {
+        const data = await UserService.getAllUserAdmin();
+        new OK({ message: 'success', metadata: data }).send(res);
+    }
+
+    async getTeacher(req, res) {
+        const data = await UserService.getTeacher();
+        new OK({ message: 'success', metadata: data }).send(res);
+    }
+}
+
+module.exports = new UserController();
