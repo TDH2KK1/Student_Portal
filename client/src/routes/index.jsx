@@ -2,16 +2,18 @@ import App from '../App';
 import LoginPage from '../pages/LoginPage';
 import {
     AdminLayout,
-    HomePage,
+    HomePage as AdminHomePage,
     FacultiesPage,
     ClassesPage,
     UsersPage,
     DepartmentsPage,
     MajorsPage,
     CoursesPage,
+    OpenCoursesPage,
     StudentsPage,
     TeachersPage,
 } from '../pages/admin';
+import { UserLayout, HomePage as UserHomePage, ProfilePage, RegisterCoursesPage, GradesPage } from '../pages/user';
 
 export const routes = [
     {
@@ -28,7 +30,7 @@ export const routes = [
         children: [
             {
                 index: true,
-                element: <HomePage />,
+                element: <AdminHomePage />,
             },
             {
                 path: 'faculties',
@@ -41,6 +43,10 @@ export const routes = [
             {
                 path: 'courses',
                 element: <CoursesPage />,
+            },
+            {
+                path: 'open-courses',
+                element: <OpenCoursesPage />,
             },
             {
                 path: 'classes',
@@ -57,6 +63,28 @@ export const routes = [
             {
                 path: 'users',
                 element: <UsersPage />,
+            },
+        ],
+    },
+    {
+        path: '/user',
+        element: <UserLayout />,
+        children: [
+            {
+                index: true,
+                element: <UserHomePage />,
+            },
+            {
+                path: 'profile',
+                element: <ProfilePage />,
+            },
+            {
+                path: 'register-courses',
+                element: <RegisterCoursesPage />,
+            },
+            {
+                path: 'grades',
+                element: <GradesPage />,
             },
         ],
     },

@@ -27,5 +27,6 @@ router.get('/refresh-token', asyncHandler(userController.refreshToken));
 
 router.get('/admin/users', authAdmin, asyncHandler(userController.getAllUserAdmin));
 router.get('/admin/teachers', authAdmin, asyncHandler(userController.getTeacher));
+router.put('/admin/students/:id', authAdmin, asyncHandler(userController.updateStudent));
 
 module.exports = router;

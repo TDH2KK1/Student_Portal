@@ -30,7 +30,7 @@ function CoursesPage() {
             setCourses(res.metadata);
             setLoading(false);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách học phần');
+            message.error('Lỗi khi tải danh sách môn học');
             setLoading(false);
         }
     };
@@ -67,14 +67,14 @@ function CoursesPage() {
 
     const columns = [
         {
-            title: 'Mã học phần',
+            title: 'Mã môn học',
             dataIndex: 'courseCode',
             key: 'courseCode',
             width: 120,
             render: (text) => <span className="font-semibold text-primary">{text}</span>,
         },
         {
-            title: 'Tên học phần',
+            title: 'Tên môn học',
             dataIndex: 'courseName',
             key: 'courseName',
             width: 250,
@@ -168,7 +168,7 @@ function CoursesPage() {
     const handleDelete = (record) => {
         Modal.confirm({
             title: 'Xác nhận xóa',
-            content: `Bạn có chắc chắn muốn xóa học phần "${record.courseName}"?`,
+            content: `Bạn có chắc chắn muốn xóa môn học "${record.courseName}"?`,
             okText: 'Xóa',
             cancelText: 'Hủy',
             okButtonProps: {
@@ -179,10 +179,10 @@ function CoursesPage() {
                     // TODO: Call delete API
                     // await deleteCourse(record.id);
 
-                    message.success('Xóa học phần thành công!');
+                    message.success('Xóa môn học thành công!');
                     fetchCourses();
                 } catch (error) {
-                    message.error('Lỗi khi xóa học phần');
+                    message.error('Lỗi khi xóa môn học');
                 }
             },
         });
@@ -202,10 +202,10 @@ function CoursesPage() {
                     if (editingCourse) {
                         // TODO: Call update API
                         // await updateCourse(editingCourse.id, values);
-                        message.success('Cập nhật học phần thành công!');
+                        message.success('Cập nhật môn học thành công!');
                     } else {
                         await requestCreateCourse(values);
-                        message.success('Thêm học phần thành công!');
+                        message.success('Thêm môn học thành công!');
                     }
 
                     setIsModalOpen(false);
@@ -214,7 +214,7 @@ function CoursesPage() {
                     setFilteredMajors([]);
                     fetchCourses();
                 } catch (error) {
-                    message.error(editingCourse ? 'Lỗi khi cập nhật học phần' : 'Lỗi khi thêm học phần');
+                    message.error(editingCourse ? 'Lỗi khi cập nhật môn học' : 'Lỗi khi thêm môn học');
                 }
             })
             .catch((error) => {
@@ -247,9 +247,9 @@ function CoursesPage() {
             <div className="mb-6">
                 <div className="flex items-center gap-3 mb-2">
                     <BookOpen size={32} style={{ color: '#a11c2d' }} />
-                    <h1 className="text-3xl font-bold text-text">Quản lý học phần</h1>
+                    <h1 className="text-3xl font-bold text-text">Quản lý môn học</h1>
                 </div>
-                <p className="text-gray-500">Quản lý thông tin các học phần trong trường</p>
+                <p className="text-gray-500">Quản lý thông tin các môn học trong trường</p>
             </div>
 
             {/* Stats */}
@@ -263,7 +263,7 @@ function CoursesPage() {
                             <BookOpen size={24} className="text-white" />
                         </div>
                         <div>
-                            <p className="text-gray-600 text-sm">Tổng học phần</p>
+                            <p className="text-gray-600 text-sm">Tổng môn học</p>
                             <p className="text-3xl font-bold" style={{ color: '#a11c2d' }}>
                                 {courses.length}
                             </p>
@@ -320,7 +320,7 @@ function CoursesPage() {
                     <div className="flex-1 max-w-md">
                         <Input
                             prefix={<Search size={18} className="text-gray-400" />}
-                            placeholder="Tìm kiếm theo mã học phần, tên, khoa, ngành..."
+                            placeholder="Tìm kiếm theo mã môn học, tên, khoa, ngành..."
                             size="large"
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
@@ -340,7 +340,7 @@ function CoursesPage() {
                         }}
                         className="flex items-center gap-2 font-semibold"
                     >
-                        Thêm học phần mới
+                        Thêm môn học mới
                     </Button>
                 </div>
             </div>
@@ -356,7 +356,7 @@ function CoursesPage() {
                     pagination={{
                         pageSize: 10,
                         showSizeChanger: true,
-                        showTotal: (total) => `Tổng ${total} học phần`,
+                        showTotal: (total) => `Tổng ${total} môn học`,
                     }}
                     className="custom-table"
                 />
@@ -367,7 +367,7 @@ function CoursesPage() {
                 title={
                     <div className="flex items-center gap-2">
                         <BookOpen size={20} style={{ color: '#a11c2d' }} />
-                        <span>{editingCourse ? 'Chỉnh sửa học phần' : 'Thêm học phần mới'}</span>
+                        <span>{editingCourse ? 'Chỉnh sửa môn học' : 'Thêm môn học mới'}</span>
                     </div>
                 }
                 open={isModalOpen}
@@ -396,10 +396,10 @@ function CoursesPage() {
                     <div className="grid grid-cols-2 gap-4">
                         <Form.Item
                             name="courseCode"
-                            label="Mã học phần"
+                            label="Mã môn học"
                             rules={[
-                                { required: true, message: 'Vui lòng nhập mã học phần!' },
-                                { max: 20, message: 'Mã học phần không quá 20 ký tự!' },
+                                { required: true, message: 'Vui lòng nhập mã môn học!' },
+                                { max: 20, message: 'Mã môn học không quá 20 ký tự!' },
                             ]}
                         >
                             <Input placeholder="VD: IT101" size="large" disabled={!!editingCourse} />
@@ -407,10 +407,10 @@ function CoursesPage() {
 
                         <Form.Item
                             name="courseName"
-                            label="Tên học phần"
+                            label="Tên môn học"
                             rules={[
-                                { required: true, message: 'Vui lòng nhập tên học phần!' },
-                                { max: 255, message: 'Tên học phần không quá 255 ký tự!' },
+                                { required: true, message: 'Vui lòng nhập tên môn học!' },
+                                { max: 255, message: 'Tên môn học không quá 255 ký tự!' },
                             ]}
                         >
                             <Input placeholder="VD: Lập trình căn bản" size="large" />
@@ -488,7 +488,7 @@ function CoursesPage() {
                         label="Mô tả"
                         rules={[{ max: 1000, message: 'Mô tả không quá 1000 ký tự!' }]}
                     >
-                        <Input.TextArea placeholder="Nhập mô tả về học phần..." rows={4} size="large" />
+                        <Input.TextArea placeholder="Nhập mô tả về môn học..." rows={4} size="large" />
                     </Form.Item>
                 </Form>
             </Modal>

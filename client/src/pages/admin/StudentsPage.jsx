@@ -1,19 +1,26 @@
 import { useState, useEffect } from 'react';
 import { Users as UsersIcon, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
-import { Table, Button, Input, Modal, Form, message, DatePicker } from 'antd';
+import { Table, Button, Input, Modal, Form, Select, message, DatePicker } from 'antd';
 import dayjs from 'dayjs';
-import { requestCreateUser, requestGetAllUserAdmin } from '../../config/UserRequest';
+import { requestCreateUser, requestGetAllUserAdmin, requestUpdateStudent } from '../../config/UserRequest';
+import { requestGetDepartments } from '../../config/DepartmentRequest';
+import { requestGetMajors } from '../../config/MajorsRequest';
 
 function StudentsPage() {
     const [searchText, setSearchText] = useState('');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState(null);
     const [students, setStudents] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [majors, setMajors] = useState([]);
+    const [filteredMajors, setFilteredMajors] = useState([]);
     const [loading, setLoading] = useState(false);
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchStudents();
+        fetchDepartments();
+        fetchMajors();
     }, []);
 
     const fetchStudents = async () => {
@@ -28,6 +35,32 @@ function StudentsPage() {
             message.error('Lỗi khi tải danh sách sinh viên');
             setLoading(false);
         }
+    };
+
+    const fetchDepartments = async () => {
+        try {
+            const res = await requestGetDepartments();
+            setDepartments(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách khoa');
+        }
+    };
+
+    const fetchMajors = async () => {
+        try {
+            const res = await requestGetMajors();
+            setMajors(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách ngành');
+        }
+    };
+
+    const handleDepartmentChange = (departmentId) => {
+        // Filter majors based on selected department
+        const filtered = majors.filter((major) => major.departmentId === departmentId);
+        setFilteredMajors(filtered);
+        // Reset major field when department changes
+        form.setFieldsValue({ majorId: undefined });
     };
 
     const columns = [
@@ -75,6 +108,20 @@ function StudentsPage() {
             ),
         },
         {
+            title: 'Khoa',
+            dataIndex: 'departmentName',
+            key: 'departmentName',
+            width: 150,
+            render: (text) => <span className="text-gray-600">{text || 'Chưa có'}</span>,
+        },
+        {
+            title: 'Ngành',
+            dataIndex: 'majorName',
+            key: 'majorName',
+            width: 150,
+            render: (text) => <span className="text-gray-600">{text || 'Chưa có'}</span>,
+        },
+        {
             title: 'Ngày sinh',
             dataIndex: 'birthDay',
             key: 'birthDay',
@@ -112,12 +159,21 @@ function StudentsPage() {
 
     const handleEdit = (record) => {
         setEditingStudent(record);
+        // Filter majors for the selected department
+        if (record.departmentId) {
+            const filtered = majors.filter((major) => major.departmentId === record.departmentId);
+            setFilteredMajors(filtered);
+        }
         form.setFieldsValue({
             fullName: record.fullName,
             email: record.email,
             phone: record.phone,
             address: record.address,
             birthDay: record.birthDay ? dayjs(record.birthDay) : null,
+            departmentId: record.departmentId,
+            majorId: record.majorId,
+            startDate: record.startDate ? dayjs(record.startDate) : null,
+            endDate: record.endDate ? dayjs(record.endDate) : null,
         });
         setIsModalOpen(true);
     };
@@ -147,6 +203,7 @@ function StudentsPage() {
 
     const handleAddNew = () => {
         setEditingStudent(null);
+        setFilteredMajors([]);
         form.resetFields();
         setIsModalOpen(true);
     };
@@ -155,16 +212,17 @@ function StudentsPage() {
         form.validateFields()
             .then(async (values) => {
                 try {
-                    // Format birthDay to ISO string if exists
+                    // Format dates to ISO string if exists
                     const formattedValues = {
                         ...values,
                         role: 'user', // Always set role as 'user' for students
                         birthDay: values.birthDay ? values.birthDay.format('YYYY-MM-DD') : null,
+                        startDate: values.startDate ? values.startDate.format('YYYY-MM-DD') : null,
+                        endDate: values.endDate ? values.endDate.format('YYYY-MM-DD') : null,
                     };
 
                     if (editingStudent) {
-                        // TODO: Call update API
-                        // await updateUser(editingStudent.id, formattedValues);
+                        await requestUpdateStudent(editingStudent.id, formattedValues);
                         message.success('Cập nhật sinh viên thành công!');
                     } else {
                         await requestCreateUser(formattedValues);
@@ -174,6 +232,7 @@ function StudentsPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingStudent(null);
+                    setFilteredMajors([]);
                     fetchStudents();
                 } catch (error) {
                     message.error(error.response?.data?.message || 'Có lỗi xảy ra');
@@ -188,6 +247,7 @@ function StudentsPage() {
         setIsModalOpen(false);
         form.resetFields();
         setEditingStudent(null);
+        setFilteredMajors([]);
     };
 
     const filteredStudents = students.filter(
@@ -396,6 +456,68 @@ function StudentsPage() {
                     <Form.Item name="address" label="Địa chỉ">
                         <Input placeholder="VD: Hà Nội" size="large" />
                     </Form.Item>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <Form.Item
+                            name="departmentId"
+                            label="Khoa"
+                            rules={[{ required: true, message: 'Vui lòng chọn khoa!' }]}
+                        >
+                            <Select
+                                placeholder="Chọn khoa"
+                                size="large"
+                                onChange={handleDepartmentChange}
+                                showSearch
+                                optionFilterProp="children"
+                            >
+                                {departments.map((dept) => (
+                                    <Select.Option key={dept.id} value={dept.id}>
+                                        {dept.departmentCode} - {dept.departmentName}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+
+                        <Form.Item
+                            name="majorId"
+                            label="Ngành"
+                            rules={[{ required: true, message: 'Vui lòng chọn ngành!' }]}
+                        >
+                            <Select
+                                placeholder="Chọn ngành"
+                                size="large"
+                                disabled={filteredMajors.length === 0}
+                                showSearch
+                                optionFilterProp="children"
+                            >
+                                {filteredMajors.map((major) => (
+                                    <Select.Option key={major.id} value={major.id}>
+                                        {major.majorCode} - {major.majorName}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <Form.Item name="startDate" label="Ngày bắt đầu học">
+                            <DatePicker
+                                placeholder="Chọn ngày bắt đầu"
+                                size="large"
+                                style={{ width: '100%' }}
+                                format="DD/MM/YYYY"
+                            />
+                        </Form.Item>
+
+                        <Form.Item name="endDate" label="Ngày kết thúc (dự kiến)">
+                            <DatePicker
+                                placeholder="Chọn ngày kết thúc"
+                                size="large"
+                                style={{ width: '100%' }}
+                                format="DD/MM/YYYY"
+                            />
+                        </Form.Item>
+                    </div>
 
                     {!editingStudent && (
                         <Form.Item

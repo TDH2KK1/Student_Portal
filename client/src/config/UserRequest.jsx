@@ -32,3 +32,8 @@ export const requestGetTeacher = async () => {
     const res = await request.get(`${apiUser}/admin/teachers`);
     return res.data;
 };
+
+export const requestUpdateStudent = async (id, data) => {
+    const res = await request.put(`${apiUser}/admin/students/${id}`, data);
+    return res.data;
+};

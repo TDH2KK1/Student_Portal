@@ -1,30 +1,30 @@
 const { DataTypes } = require('sequelize');
 const { connect } = require('../config/connectDB');
 
-const Student = connect.define(
-    'students',
+const studentOpenCoursesModel = connect.define(
+    'studentOpenCourses',
     {
         id: {
             type: DataTypes.UUID,
             defaultValue: DataTypes.UUIDV4,
             primaryKey: true,
         },
-        userId: {
+        studentId: {
             type: DataTypes.UUID,
             allowNull: false,
         },
-        studentCode: {
-            type: DataTypes.STRING,
-            allowNull: false,
-        },
-        majorId: {
-            // bảng ngành
+        openCourseId: {
             type: DataTypes.UUID,
             allowNull: false,
         },
-        schoolYear: {
-            type: DataTypes.STRING,
+        status: {
+            type: DataTypes.ENUM('active', 'registered'),
             allowNull: false,
+            defaultValue: 'registered',
+        },
+        score: {
+            type: DataTypes.FLOAT,
+            allowNull: true,
         },
     },
     {
@@ -33,4 +33,4 @@ const Student = connect.define(
     },
 );
 
-module.exports = Student;
+module.exports = studentOpenCoursesModel;

@@ -30,12 +30,22 @@ function setCookie(res, token, refreshToken) {
 
 class UserController {
     async createUser(req, res) {
-        const { fullName, email, password, role, birthDay, phone, address } = req.body;
+        const { fullName, email, password, role, birthDay, phone, address, startDate, endDate } = req.body;
         if (!fullName || !email || !password) {
             throw new BadRequestError('Vui lòng nhập đầy đủ thông tin');
         }
 
-        const data = await UserService.createUser({ fullName, email, password, role, birthDay, phone, address });
+        const data = await UserService.createUser({
+            fullName,
+            email,
+            password,
+            role,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+        });
 
         return new OK({ message: 'Tạo user thành công', metadata: data }).send(res);
     }
@@ -112,6 +122,27 @@ class UserController {
 
     async getTeacher(req, res) {
         const data = await UserService.getTeacher();
+        new OK({ message: 'success', metadata: data }).send(res);
+    }
+
+    async updateStudent(req, res) {
+        const { id } = req.params;
+        const { fullName, email, password, role, birthDay, phone, address, startDate, endDate, departmentId, majorId } =
+            req.body;
+        const data = await UserService.updateStudent(
+            id,
+            fullName,
+            email,
+            password,
+            role,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+            departmentId,
+            majorId,
+        );
         new OK({ message: 'success', metadata: data }).send(res);
     }
 }

@@ -1,6 +1,9 @@
 const modelUser = require('../models/users.model');
 const modelApiKey = require('../models/apiKey.model');
 
+const modelDepartment = require('../models/departments.model');
+const modelMajor = require('../models/majors.model');
+
 const { createToken, createRefreshToken, createApiKey, verifyToken } = require('../utils/jwt');
 const { jwtDecode } = require('jwt-decode');
 const jwt = require('jsonwebtoken');
@@ -14,7 +17,7 @@ const SendMailForgotPassword = require('../utils/sendMailForgotPassword');
 
 class UserService {
     async createUser(data) {
-        const { fullName, email, password, role, birthDay, phone, address } = data;
+        const { fullName, email, password, role, birthDay, phone, address, startDate, endDate } = data;
         const findUser = await modelUser.findOne({ where: { email } });
         if (findUser) {
             throw new ConflictRequestError('Email đã tồn tại');
@@ -32,6 +35,8 @@ class UserService {
             birthDay,
             phone,
             address,
+            startDate,
+            endDate,
             role,
         });
 
@@ -82,7 +87,18 @@ class UserService {
 
     async getAllUserAdmin() {
         const data = await modelUser.findAll();
-        return data;
+        const newData = await Promise.all(
+            data.map(async (user) => {
+                const department = await modelDepartment.findOne({ where: { id: user.departmentId } });
+                const major = await modelMajor.findOne({ where: { id: user.majorId } });
+                return {
+                    ...user.dataValues,
+                    departmentName: department?.departmentName || null,
+                    majorName: major?.majorName || null,
+                };
+            }),
+        );
+        return newData;
     }
 
     async getTeacher() {
@@ -96,6 +112,39 @@ class UserService {
             throw new BadRequestError('Tài khoản không tồn tại');
         }
         await user.deleteOne();
+        return user;
+    }
+
+    async updateStudent(
+        id,
+        fullName,
+        email,
+        password,
+        role,
+        birthDay,
+        phone,
+        address,
+        startDate,
+        endDate,
+        departmentId,
+        majorId,
+    ) {
+        const user = await modelUser.findOne({ where: { id } });
+        if (!user) {
+            throw new BadRequestError('Tài khoản không tồn tại');
+        }
+        user.fullName = fullName;
+        user.email = email;
+        user.password = password;
+        user.role = role;
+        user.birthDay = birthDay;
+        user.phone = phone;
+        user.address = address;
+        user.startDate = startDate;
+        user.endDate = endDate;
+        user.departmentId = departmentId;
+        user.majorId = majorId;
+        await user.save();
         return user;
     }
 }

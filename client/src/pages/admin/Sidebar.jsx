@@ -8,6 +8,7 @@ import {
     GraduationCap,
     BookOpen,
     Library,
+    Calendar,
     ChevronLeft,
     ChevronRight,
     LogOut,
@@ -33,9 +34,14 @@ function Sidebar() {
             path: '/admin/majors',
         },
         {
-            title: 'Quản lý học phần',
+            title: 'Quản lý môn học',
             icon: Library,
             path: '/admin/courses',
+        },
+        {
+            title: 'Quản lý học phần mở',
+            icon: Calendar,
+            path: '/admin/open-courses',
         },
         {
             title: 'Quản lý lớp',
