@@ -1,31 +1,81 @@
 import { Award, Search, Download, Upload, Save } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Button, message } from 'antd';
+import {
+    requestGetCourseOfTeacher,
+    requestGetGradesByCourse,
+    requestBulkUpdateGrades,
+} from '../../config/TeacherRequest';
 
 function GradesPage() {
-    const [selectedCourse, setSelectedCourse] = useState('cs301');
-    const [grades, setGrades] = useState([
-        { id: 1, code: '20110001', name: 'Nguyễn Văn A', attendance: 10, midterm: 8.5, final: 9.0, total: 8.9 },
-        { id: 2, code: '20110002', name: 'Trần Thị B', attendance: 10, midterm: 9.0, final: 9.5, total: 9.3 },
-        { id: 3, code: '20110003', name: 'Lê Văn C', attendance: 9, midterm: 7.5, final: 8.0, total: 7.8 },
-        { id: 4, code: '20110004', name: 'Phạm Thị D', attendance: 10, midterm: 8.0, final: 8.5, total: 8.3 },
-    ]);
+    const [selectedCourse, setSelectedCourse] = useState('');
+    const [grades, setGrades] = useState([]);
+    const [courses, setCourses] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
 
-    const courses = [
-        { id: 'cs301', name: 'Lập trình Web - CNTT K17A' },
-        { id: 'cs205', name: 'Cơ sở dữ liệu - CNTT K17B' },
-        { id: 'cs401', name: 'Học máy - CNTT K16' },
-        { id: 'cs302', name: 'Lập trình Hướng đối tượng - CNTT K17A' },
-    ];
+    // Fetch courses
+    const fetchCourses = async () => {
+        try {
+            const res = await requestGetCourseOfTeacher();
+            const coursesData = res.metadata.map((course) => ({
+                id: course.id,
+                name: `${course.courseName} - ${course.courseCode || ''}`,
+            }));
+            setCourses(coursesData);
+            if (coursesData.length > 0 && !selectedCourse) {
+                setSelectedCourse(coursesData[0].id);
+            }
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách học phần');
+            console.error(error);
+        }
+    };
+
+    // Fetch grades
+    const fetchGrades = async (openCourseId) => {
+        if (!openCourseId) return;
+
+        setLoading(true);
+        try {
+            const res = await requestGetGradesByCourse(openCourseId);
+            const formattedGrades = res.metadata.map((grade) => ({
+                id: grade.id,
+                studentId: grade.studentId,
+                code: grade.studentCode,
+                name: grade.fullName,
+                attendance: grade.attendanceScore || 0,
+                midterm: grade.midtermScore || 0,
+                final: grade.finalScore || 0,
+                total: grade.totalScore || 0,
+            }));
+            setGrades(formattedGrades);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách điểm');
+            console.error(error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchCourses();
+    }, []);
+
+    useEffect(() => {
+        if (selectedCourse) {
+            fetchGrades(selectedCourse);
+        }
+    }, [selectedCourse]);
 
     const handleGradeChange = (id, field, value) => {
-        const numValue = parseFloat(value);
+        const numValue = parseFloat(value) || 0;
         if (numValue >= 0 && numValue <= 10) {
             setGrades(
                 grades.map((grade) => {
                     if (grade.id === id) {
                         const updated = { ...grade, [field]: numValue };
-                        // Recalculate total (example formula)
+                        // Recalculate total (10% chuyên cần, 30% giữa kỳ, 60% cuối kỳ)
                         updated.total =
                             ((updated.attendance / 10) * 10 + updated.midterm * 30 + updated.final * 60) / 100;
                         return updated;
@@ -36,8 +86,31 @@ function GradesPage() {
         }
     };
 
-    const handleSave = () => {
-        message.success('Đã lưu điểm thành công!');
+    const handleSave = async () => {
+        if (!selectedCourse) {
+            message.warning('Vui lòng chọn học phần');
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const gradesData = grades.map((grade) => ({
+                id: grade.id,
+                attendanceScore: grade.attendance || null,
+                midtermScore: grade.midterm || null,
+                finalScore: grade.final || null,
+            }));
+
+            const res = await requestBulkUpdateGrades(selectedCourse, gradesData);
+            message.success(`Đã lưu điểm thành công! (${res.metadata.success} điểm đã cập nhật)`);
+            // Refresh data
+            fetchGrades(selectedCourse);
+        } catch (error) {
+            message.error('Lỗi khi lưu điểm');
+            console.error(error);
+        } finally {
+            setSaving(false);
+        }
     };
 
     const handleExport = () => {
@@ -47,6 +120,30 @@ function GradesPage() {
     const handleImport = () => {
         message.info('Chức năng import đang được phát triển...');
     };
+
+    // Calculate statistics
+    const statistics = useMemo(() => {
+        if (grades.length === 0) {
+            return {
+                average: 0,
+                total: 0,
+                passed: 0,
+                failed: 0,
+            };
+        }
+
+        const total = grades.reduce((sum, g) => sum + g.total, 0);
+        const average = total / grades.length;
+        const passed = grades.filter((g) => g.total >= 5).length;
+        const failed = grades.filter((g) => g.total < 5).length;
+
+        return {
+            average,
+            total: grades.length,
+            passed,
+            failed,
+        };
+    }, [grades]);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -83,6 +180,7 @@ function GradesPage() {
                             type="primary"
                             icon={<Save size={18} />}
                             onClick={handleSave}
+                            loading={saving}
                             size="large"
                             style={{
                                 backgroundColor: '#a11c2d',
@@ -105,6 +203,7 @@ function GradesPage() {
                     onChange={(e) => setSelectedCourse(e.target.value)}
                     className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-primary transition-all appearance-none text-lg font-semibold"
                 >
+                    <option value="">-- Chọn học phần --</option>
                     {courses.map((course) => (
                         <option key={course.id} value={course.id}>
                             {course.name}
@@ -114,115 +213,137 @@ function GradesPage() {
             </div>
 
             {/* Grades Table */}
-            <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full">
-                        <thead className="bg-gradient-to-r from-primary to-secondary text-white">
-                            <tr>
-                                <th className="px-6 py-4 text-left font-semibold">STT</th>
-                                <th className="px-6 py-4 text-left font-semibold">Mã SV</th>
-                                <th className="px-6 py-4 text-left font-semibold">Họ và tên</th>
-                                <th className="px-6 py-4 text-center font-semibold">
-                                    Chuyên cần
-                                    <br />
-                                    <span className="text-xs font-normal">(10%)</span>
-                                </th>
-                                <th className="px-6 py-4 text-center font-semibold">
-                                    Giữa kỳ
-                                    <br />
-                                    <span className="text-xs font-normal">(30%)</span>
-                                </th>
-                                <th className="px-6 py-4 text-center font-semibold">
-                                    Cuối kỳ
-                                    <br />
-                                    <span className="text-xs font-normal">(60%)</span>
-                                </th>
-                                <th className="px-6 py-4 text-center font-semibold">
-                                    Tổng kết
-                                    <br />
-                                    <span className="text-xs font-normal">(10)</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {grades.map((grade, index) => (
-                                <tr
-                                    key={grade.id}
-                                    className={`border-b border-gray-100 hover:bg-gray-50 transition-all ${
-                                        index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                                    }`}
-                                >
-                                    <td className="px-6 py-4 text-center font-semibold text-gray-700">{index + 1}</td>
-                                    <td className="px-6 py-4">
-                                        <span className="font-mono text-gray-600">{grade.code}</span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className="font-semibold text-gray-800">{grade.name}</span>
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            max="10"
-                                            step="0.5"
-                                            value={grade.attendance}
-                                            onChange={(e) => handleGradeChange(grade.id, 'attendance', e.target.value)}
-                                            className="w-20 px-3 py-2 border-2 border-gray-200 rounded-lg text-center focus:outline-none focus:border-primary"
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            max="10"
-                                            step="0.5"
-                                            value={grade.midterm}
-                                            onChange={(e) => handleGradeChange(grade.id, 'midterm', e.target.value)}
-                                            className="w-20 px-3 py-2 border-2 border-gray-200 rounded-lg text-center focus:outline-none focus:border-primary"
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            max="10"
-                                            step="0.5"
-                                            value={grade.final}
-                                            onChange={(e) => handleGradeChange(grade.id, 'final', e.target.value)}
-                                            className="w-20 px-3 py-2 border-2 border-gray-200 rounded-lg text-center focus:outline-none focus:border-primary"
-                                        />
-                                    </td>
-                                    <td className="px-6 py-4 text-center">
-                                        <span className="font-bold text-lg text-primary">{grade.total.toFixed(1)}</span>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
+            {loading ? (
+                <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+                    <p className="text-gray-500 mt-4">Đang tải danh sách điểm...</p>
                 </div>
-            </div>
+            ) : grades.length === 0 && selectedCourse ? (
+                <div className="bg-white rounded-2xl shadow-md border border-gray-100 p-12 text-center">
+                    <Award size={48} className="mx-auto mb-2 opacity-50 text-gray-400" />
+                    <p className="text-gray-500">Chưa có sinh viên đăng ký học phần này</p>
+                </div>
+            ) : (
+                <>
+                    <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="w-full">
+                                <thead className="bg-gradient-to-r from-primary to-secondary text-white">
+                                    <tr>
+                                        <th className="px-6 py-4 text-left font-semibold">STT</th>
+                                        <th className="px-6 py-4 text-left font-semibold">Mã SV</th>
+                                        <th className="px-6 py-4 text-left font-semibold">Họ và tên</th>
+                                        <th className="px-6 py-4 text-center font-semibold">
+                                            Chuyên cần
+                                            <br />
+                                            <span className="text-xs font-normal">(10%)</span>
+                                        </th>
+                                        <th className="px-6 py-4 text-center font-semibold">
+                                            Giữa kỳ
+                                            <br />
+                                            <span className="text-xs font-normal">(30%)</span>
+                                        </th>
+                                        <th className="px-6 py-4 text-center font-semibold">
+                                            Cuối kỳ
+                                            <br />
+                                            <span className="text-xs font-normal">(60%)</span>
+                                        </th>
+                                        <th className="px-6 py-4 text-center font-semibold">
+                                            Tổng kết
+                                            <br />
+                                            <span className="text-xs font-normal">(10)</span>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {grades.map((grade, index) => (
+                                        <tr
+                                            key={grade.id}
+                                            className={`border-b border-gray-100 hover:bg-gray-50 transition-all ${
+                                                index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                                            }`}
+                                        >
+                                            <td className="px-6 py-4 text-center font-semibold text-gray-700">
+                                                {index + 1}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <span className="font-mono text-gray-600">{grade.code}</span>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <span className="font-semibold text-gray-800">{grade.name}</span>
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    max="10"
+                                                    step="0.5"
+                                                    value={grade.attendance}
+                                                    onChange={(e) =>
+                                                        handleGradeChange(grade.id, 'attendance', e.target.value)
+                                                    }
+                                                    className="w-20 px-3 py-2 border-2 border-gray-200 rounded-lg text-center focus:outline-none focus:border-primary"
+                                                />
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    max="10"
+                                                    step="0.5"
+                                                    value={grade.midterm}
+                                                    onChange={(e) =>
+                                                        handleGradeChange(grade.id, 'midterm', e.target.value)
+                                                    }
+                                                    className="w-20 px-3 py-2 border-2 border-gray-200 rounded-lg text-center focus:outline-none focus:border-primary"
+                                                />
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    max="10"
+                                                    step="0.5"
+                                                    value={grade.final}
+                                                    onChange={(e) =>
+                                                        handleGradeChange(grade.id, 'final', e.target.value)
+                                                    }
+                                                    className="w-20 px-3 py-2 border-2 border-gray-200 rounded-lg text-center focus:outline-none focus:border-primary"
+                                                />
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                <span className="font-bold text-lg text-primary">
+                                                    {grade.total.toFixed(1)}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
 
-            {/* Statistics */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
-                <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
-                    <p className="text-gray-600 mb-2">Điểm trung bình</p>
-                    <p className="text-3xl font-bold text-primary">
-                        {(grades.reduce((sum, g) => sum + g.total, 0) / grades.length).toFixed(2)}
-                    </p>
-                </div>
-                <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
-                    <p className="text-gray-600 mb-2">Số sinh viên</p>
-                    <p className="text-3xl font-bold text-blue-600">{grades.length}</p>
-                </div>
-                <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
-                    <p className="text-gray-600 mb-2">Đạt (≥ 5.0)</p>
-                    <p className="text-3xl font-bold text-green-600">{grades.filter((g) => g.total >= 5).length}</p>
-                </div>
-                <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
-                    <p className="text-gray-600 mb-2">Không đạt (≤ 5.0)</p>
-                    <p className="text-3xl font-bold text-red-600">{grades.filter((g) => g.total < 5).length}</p>
-                </div>
-            </div>
+                    {/* Statistics */}
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mt-6">
+                        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
+                            <p className="text-gray-600 mb-2">Điểm trung bình</p>
+                            <p className="text-3xl font-bold text-primary">{statistics.average.toFixed(2)}</p>
+                        </div>
+                        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
+                            <p className="text-gray-600 mb-2">Số sinh viên</p>
+                            <p className="text-3xl font-bold text-blue-600">{statistics.total}</p>
+                        </div>
+                        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
+                            <p className="text-gray-600 mb-2">Đạt (≥ 5.0)</p>
+                            <p className="text-3xl font-bold text-green-600">{statistics.passed}</p>
+                        </div>
+                        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100 text-center">
+                            <p className="text-gray-600 mb-2">Không đạt (&lt; 5.0)</p>
+                            <p className="text-3xl font-bold text-red-600">{statistics.failed}</p>
+                        </div>
+                    </div>
+                </>
+            )}
         </div>
     );
 }

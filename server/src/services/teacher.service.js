@@ -4,6 +4,7 @@ const scheduleModel = require('../models/schedule.model');
 const studentOpenCoursesModel = require('../models/studentOpenCourses.model');
 const usersModel = require('../models/users.model');
 const classModel = require('../models/class.model');
+const { BadRequestError, NotFoundError } = require('../core/error.response');
 
 class TeacherService {
     async getCourseOfTeacher(teacherId) {
@@ -140,6 +141,138 @@ class TeacherService {
         }));
 
         return students;
+    }
+
+    async getGradesByCourse(teacherId, openCourseId) {
+        // Kiểm tra giảng viên có dạy học phần này không
+        const openCourse = await openCourseModel.findOne({
+            where: { id: openCourseId, teacherId },
+        });
+
+        if (!openCourse) {
+            throw new NotFoundError('Bạn không có quyền truy cập học phần này');
+        }
+
+        // Lấy tất cả sinh viên đăng ký học phần này
+        const studentCourses = await studentOpenCoursesModel.findAll({
+            where: { openCourseId },
+            include: [
+                {
+                    model: usersModel,
+                    as: 'student',
+                    attributes: ['id', 'fullName', 'studentCode'],
+                },
+            ],
+            order: [['createdAt', 'ASC']],
+        });
+
+        // Format data
+        const grades = studentCourses.map((sc, index) => ({
+            id: sc.id,
+            studentId: sc.studentId,
+            studentCode: sc.student?.studentCode || 'N/A',
+            fullName: sc.student?.fullName || 'N/A',
+            attendanceScore: sc.attendanceScore || 0,
+            midtermScore: sc.midtermScore || 0,
+            finalScore: sc.finalScore || 0,
+            totalScore: sc.totalScore || 0,
+            status: sc.status,
+        }));
+
+        return grades;
+    }
+
+    async updateGrade(teacherId, studentCourseId, gradeData) {
+        // Lấy studentOpenCourse
+        const studentCourse = await studentOpenCoursesModel.findByPk(studentCourseId, {
+            include: [
+                {
+                    model: openCourseModel,
+                    as: 'openCourse',
+                },
+            ],
+        });
+
+        if (!studentCourse) {
+            throw new NotFoundError('Không tìm thấy bản ghi điểm');
+        }
+
+        // Kiểm tra giảng viên có dạy học phần này không
+        if (studentCourse.openCourse.teacherId !== teacherId) {
+            throw new BadRequestError('Bạn không có quyền cập nhật điểm này');
+        }
+
+        // Tính điểm tổng kết
+        const { attendanceScore, midtermScore, finalScore } = gradeData;
+        const totalScore =
+            ((attendanceScore || 0) / 10) * 10 + ((midtermScore || 0) / 10) * 30 + ((finalScore || 0) / 10) * 60;
+
+        // Cập nhật điểm
+        await studentCourse.update({
+            attendanceScore: attendanceScore || null,
+            midtermScore: midtermScore || null,
+            finalScore: finalScore || null,
+            totalScore: totalScore || null,
+        });
+
+        return studentCourse;
+    }
+
+    async bulkUpdateGrades(teacherId, openCourseId, gradesData) {
+        // Kiểm tra giảng viên có dạy học phần này không
+        const openCourse = await openCourseModel.findOne({
+            where: { id: openCourseId, teacherId },
+        });
+
+        if (!openCourse) {
+            throw new NotFoundError('Bạn không có quyền cập nhật điểm học phần này');
+        }
+
+        const updatedGrades = [];
+        const errors = [];
+
+        for (const gradeData of gradesData) {
+            try {
+                const studentCourse = await studentOpenCoursesModel.findByPk(gradeData.id);
+
+                if (!studentCourse || studentCourse.openCourseId !== openCourseId) {
+                    errors.push({
+                        id: gradeData.id,
+                        error: 'Không tìm thấy bản ghi điểm',
+                    });
+                    continue;
+                }
+
+                // Tính điểm tổng kết
+                const { attendanceScore, midtermScore, finalScore } = gradeData;
+                const totalScore =
+                    ((attendanceScore || 0) / 10) * 10 +
+                    ((midtermScore || 0) / 10) * 30 +
+                    ((finalScore || 0) / 10) * 60;
+
+                // Cập nhật điểm
+                await studentCourse.update({
+                    attendanceScore: attendanceScore || null,
+                    midtermScore: midtermScore || null,
+                    finalScore: finalScore || null,
+                    totalScore: totalScore || null,
+                });
+
+                updatedGrades.push(studentCourse);
+            } catch (error) {
+                errors.push({
+                    id: gradeData.id,
+                    error: error.message,
+                });
+            }
+        }
+
+        return {
+            success: updatedGrades.length,
+            failed: errors.length,
+            updatedGrades,
+            errors,
+        };
     }
 }
 

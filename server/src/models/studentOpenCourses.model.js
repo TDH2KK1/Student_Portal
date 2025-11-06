@@ -22,9 +22,30 @@ const studentOpenCoursesModel = connect.define(
             allowNull: false,
             defaultValue: 'registered',
         },
+        attendanceScore: {
+            type: DataTypes.FLOAT,
+            allowNull: true,
+            comment: 'Điểm chuyên cần (10%)',
+        },
+        midtermScore: {
+            type: DataTypes.FLOAT,
+            allowNull: true,
+            comment: 'Điểm giữa kỳ (30%)',
+        },
+        finalScore: {
+            type: DataTypes.FLOAT,
+            allowNull: true,
+            comment: 'Điểm cuối kỳ (60%)',
+        },
+        totalScore: {
+            type: DataTypes.FLOAT,
+            allowNull: true,
+            comment: 'Điểm tổng kết (tự động tính)',
+        },
         score: {
             type: DataTypes.FLOAT,
             allowNull: true,
+            comment: 'Điểm tổng kết (deprecated - dùng totalScore)',
         },
     },
     {
