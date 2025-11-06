@@ -1,4 +1,5 @@
 const majorModel = require('../models/majors.model');
+const modelDepartment = require('../models/departments.model');
 
 class MajorsService {
     async createMajor(majorCode, majorName, description, departmentId) {
@@ -13,7 +14,11 @@ class MajorsService {
 
     async getMajors() {
         const majors = await majorModel.findAll();
-        return majors;
+        const departments = await modelDepartment.findAll();
+        return majors.map((major) => ({
+            ...major.dataValues,
+            departmentName: departments.find((department) => department.id === major.departmentId)?.departmentName,
+        }));
     }
 
     async updateMajor(id, majorName, description, departmentId) {

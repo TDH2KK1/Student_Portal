@@ -6,17 +6,7 @@ const majorModel = require('../models/majors.model');
 const departmentModel = require('../models/departments.model');
 
 class OpenCourseService {
-    async createOpenCourse(
-        courseId,
-        teacherId,
-        semester,
-        maxStudents,
-        startDate,
-        endDate,
-        schedule,
-        departmentId,
-        majorId,
-    ) {
+    async createOpenCourse(courseId, teacherId, semester, maxStudents, startDate, endDate, departmentId, majorId) {
         const openCourse = await openCourseModel.create({
             courseId,
             teacherId,
@@ -24,7 +14,6 @@ class OpenCourseService {
             maxStudents,
             startDate,
             endDate,
-            schedule,
             departmentId,
             majorId,
         });

@@ -3,8 +3,7 @@ const { Created, OK } = require('../core/success.response');
 
 class OpenCourseController {
     async createOpenCourse(req, res) {
-        const { courseId, teacherId, semester, maxStudents, startDate, endDate, schedule, departmentId, majorId } =
-            req.body;
+        const { courseId, teacherId, semester, maxStudents, startDate, endDate, departmentId, majorId } = req.body;
         const openCourse = await OpenCourseService.createOpenCourse(
             courseId,
             teacherId,
@@ -12,7 +11,6 @@ class OpenCourseController {
             maxStudents,
             startDate,
             endDate,
-            schedule,
             departmentId,
             majorId,
         );

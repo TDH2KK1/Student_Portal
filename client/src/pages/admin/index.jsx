@@ -10,3 +10,4 @@ export { default as CoursesPage } from './CoursesPage';
 export { default as StudentsPage } from './StudentsPage';
 export { default as TeachersPage } from './TeachersPage';
 export { default as OpenCoursesPage } from './OpenCoursesPage';
+export { default as SchedulePage } from './SchedulePage';

@@ -9,6 +9,7 @@ import {
     BookOpen,
     Library,
     Calendar,
+    CalendarClock,
     ChevronLeft,
     ChevronRight,
     LogOut,
@@ -42,6 +43,11 @@ function Sidebar() {
             title: 'Quản lý học phần mở',
             icon: Calendar,
             path: '/admin/open-courses',
+        },
+        {
+            title: 'Quản lý lịch học',
+            icon: CalendarClock,
+            path: '/admin/schedules',
         },
         {
             title: 'Quản lý lớp',

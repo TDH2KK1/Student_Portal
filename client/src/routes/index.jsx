@@ -10,10 +10,23 @@ import {
     MajorsPage,
     CoursesPage,
     OpenCoursesPage,
+    SchedulePage,
     StudentsPage,
     TeachersPage,
 } from '../pages/admin';
 import { UserLayout, HomePage as UserHomePage, ProfilePage, RegisterCoursesPage, GradesPage } from '../pages/user';
+
+import {
+    TeacherLayout,
+    HomePage as TeacherHomePage,
+    ProfilePage as TeacherProfilePage,
+    MyCoursesPage,
+    SchedulePage as TeacherSchedulePage,
+    StudentsPage as TeacherStudentsPage,
+    GradesPage as TeacherGradesPage,
+    AssignmentsPage,
+    AttendancePage,
+} from '../pages/teacher';
 
 export const routes = [
     {
@@ -47,6 +60,10 @@ export const routes = [
             {
                 path: 'open-courses',
                 element: <OpenCoursesPage />,
+            },
+            {
+                path: 'schedules',
+                element: <SchedulePage />,
             },
             {
                 path: 'classes',
@@ -85,6 +102,44 @@ export const routes = [
             {
                 path: 'grades',
                 element: <GradesPage />,
+            },
+        ],
+    },
+    {
+        path: '/teacher',
+        element: <TeacherLayout />,
+        children: [
+            {
+                index: true,
+                element: <TeacherHomePage />,
+            },
+            {
+                path: 'my-courses',
+                element: <MyCoursesPage />,
+            },
+            {
+                path: 'schedule',
+                element: <TeacherSchedulePage />,
+            },
+            {
+                path: 'students',
+                element: <TeacherStudentsPage />,
+            },
+            {
+                path: 'grades',
+                element: <TeacherGradesPage />,
+            },
+            {
+                path: 'assignments',
+                element: <AssignmentsPage />,
+            },
+            {
+                path: 'attendance',
+                element: <AttendancePage />,
+            },
+            {
+                path: 'profile',
+                element: <TeacherProfilePage />,
             },
         ],
     },

@@ -171,13 +171,6 @@ function OpenCoursesPage() {
             ),
         },
         {
-            title: 'Lịch học',
-            dataIndex: 'schedule',
-            key: 'schedule',
-            width: 200,
-            render: (text) => <span className="text-sm text-gray-600">{text}</span>,
-        },
-        {
             title: 'Thời gian',
             key: 'duration',
             width: 180,
@@ -637,17 +630,6 @@ function OpenCoursesPage() {
                             />
                         </Form.Item>
                     </div>
-
-                    <Form.Item
-                        name="schedule"
-                        label="Lịch học"
-                        rules={[
-                            { required: true, message: 'Vui lòng nhập lịch học!' },
-                            { max: 255, message: 'Lịch học không quá 255 ký tự!' },
-                        ]}
-                    >
-                        <Input placeholder="VD: Thứ 2, 7:30-9:30 - P.301" size="large" />
-                    </Form.Item>
                 </Form>
             </Modal>
         </div>

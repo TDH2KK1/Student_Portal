@@ -1,0 +1,10 @@
+export { default as TeacherLayout } from './TeacherLayout';
+export { default as HomePage } from './HomePage';
+export { default as ProfilePage } from './ProfilePage';
+export { default as Sidebar } from './Sidebar';
+export { default as MyCoursesPage } from './MyCoursesPage';
+export { default as SchedulePage } from './SchedulePage';
+export { default as StudentsPage } from './StudentsPage';
+export { default as GradesPage } from './GradesPage';
+export { default as AssignmentsPage } from './AssignmentsPage';
+export { default as AttendancePage } from './AttendancePage';

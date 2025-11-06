@@ -41,10 +41,6 @@ const openCourseModel = connect.define(
             type: DataTypes.DATE,
             allowNull: false,
         },
-        schedule: {
-            type: DataTypes.STRING,
-            allowNull: false,
-        },
         status: {
             type: DataTypes.ENUM('active', 'inactive'),
             allowNull: false,

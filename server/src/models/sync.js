@@ -1,21 +1,32 @@
-const userModel = require('../models/users.model');
 const apiKeyModel = require('../models/apiKey.model');
-const departmentModel = require('../models/departments.model');
-const majorModel = require('../models/majors.model');
-const courseModel = require('../models/courses.model');
-const classModel = require('../models/class.model');
-const openCourseModel = require('../models/openCourse.model');
-const studentOpenCoursesModel = require('../models/studentOpenCourses.model');
+
+// Import associations để thiết lập mối quan hệ
+const {
+    User,
+    Department,
+    Major,
+    Course,
+    Class,
+    OpenCourse,
+    StudentOpenCourses,
+    ClassSchedules,
+    Schedule,
+} = require('../models/associations');
 
 const sync = async () => {
-    await userModel.sync({ alter: true });
+    // Sync theo thứ tự: bảng cha trước, bảng con sau
     await apiKeyModel.sync({ alter: true });
-    await departmentModel.sync({ alter: true });
-    await majorModel.sync({ alter: true });
-    await courseModel.sync({ alter: true });
-    await classModel.sync({ alter: true });
-    await openCourseModel.sync({ alter: true });
-    await studentOpenCoursesModel.sync({ alter: true });
+    await Department.sync({ alter: true });
+    await Major.sync({ alter: true });
+    await User.sync({ alter: true });
+    await Course.sync({ alter: true });
+    await Class.sync({ alter: true });
+    await OpenCourse.sync({ alter: true });
+    await StudentOpenCourses.sync({ alter: true });
+    await ClassSchedules.sync({ alter: true });
+    await Schedule.sync({ alter: true });
+
+    console.log('✅ Tất cả các bảng đã được đồng bộ thành công!');
 };
 
 module.exports = sync;
