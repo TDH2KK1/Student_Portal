@@ -3,9 +3,10 @@ import { useState, useEffect, useMemo } from 'react';
 import { Button, message } from 'antd';
 import {
     requestGetCourseOfTeacher,
-    requestGetGradesByCourse,
+    // requestGetGradesByCourse,
     requestBulkUpdateGrades,
 } from '../../config/TeacherRequest';
+// import { requestGetGradesByCourse } from '../../config/';
 
 function GradesPage() {
     const [selectedCourse, setSelectedCourse] = useState('');
@@ -153,9 +154,7 @@ function GradesPage() {
                     <div>
                         <div className="flex items-center gap-3 mb-2">
                             <Award size={32} style={{ color: '#a11c2d' }} />
-                            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                                Quản lý điểm
-                            </h1>
+                            <h1 className="text-4xl font-bold ">Quản lý điểm</h1>
                         </div>
                         <p className="text-gray-600 text-lg">Nhập và quản lý điểm sinh viên</p>
                     </div>

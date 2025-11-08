@@ -118,16 +118,19 @@ User.hasMany(Class, {
     foreignKey: 'teacherId',
     as: 'managedClasses',
     onDelete: 'RESTRICT',
+    constraints: false, // Tắt constraint để tránh circular dependency
 });
 Class.belongsTo(User, {
     foreignKey: 'teacherId',
     as: 'teacher',
+    constraints: false, // Tắt constraint để tránh circular dependency
 });
 
 // User (Student) -> Class (n-1) - Sinh viên thuộc lớp
 User.belongsTo(Class, {
     foreignKey: 'classId',
     as: 'class',
+    constraints: false, // Tắt constraint để tránh circular dependency
 });
 Class.hasMany(User, {
     foreignKey: 'classId',

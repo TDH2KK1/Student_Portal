@@ -91,9 +91,7 @@ function SchedulePage() {
                     <div>
                         <div className="flex items-center gap-3 mb-2">
                             <Calendar size={32} style={{ color: '#a11c2d' }} />
-                            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                                Lịch giảng dạy
-                            </h1>
+                            <h1 className="text-4xl font-bold ">Lịch giảng dạy</h1>
                         </div>
                         <p className="text-gray-600 text-lg">Lịch giảng dạy trong tuần</p>
                     </div>

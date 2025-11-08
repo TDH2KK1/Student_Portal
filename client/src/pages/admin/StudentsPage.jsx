@@ -219,6 +219,8 @@ function StudentsPage() {
                         birthDay: values.birthDay ? values.birthDay.format('YYYY-MM-DD') : null,
                         startDate: values.startDate ? values.startDate.format('YYYY-MM-DD') : null,
                         endDate: values.endDate ? values.endDate.format('YYYY-MM-DD') : null,
+                        departmentId: values.departmentId,
+                        majorId: values.majorId,
                     };
 
                     if (editingStudent) {

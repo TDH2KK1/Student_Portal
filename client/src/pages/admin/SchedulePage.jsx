@@ -10,6 +10,7 @@ import {
 } from '../../config/ScheduleRequest';
 import { requestGetOpenCourses } from '../../config/OpenCourse';
 import { requestGetTeacher } from '../../config/UserRequest';
+import { requestGetCourses } from '../../config/CoursesRequest';
 
 const { RangePicker } = DatePicker;
 const { TabPane } = Tabs;

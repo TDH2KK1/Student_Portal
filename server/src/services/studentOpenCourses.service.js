@@ -8,7 +8,6 @@ const departmentModel = require('../models/departments.model');
 class StudentOpenCoursesService {
     async createStudentOpenCourse(studentId, data) {
         const createdList = [];
-
         for (const item of data) {
             const studentOpenCourse = await studentOpenCoursesModel.create({
                 studentId,

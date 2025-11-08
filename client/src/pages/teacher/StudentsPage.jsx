@@ -80,9 +80,7 @@ function StudentsPage() {
                     <div>
                         <div className="flex items-center gap-3 mb-2">
                             <Users size={32} style={{ color: '#a11c2d' }} />
-                            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                                Danh sách sinh viên
-                            </h1>
+                            <h1 className="text-4xl font-bold ">Danh sách sinh viên</h1>
                         </div>
                         <p className="text-gray-600 text-lg">Quản lý thông tin sinh viên</p>
                     </div>

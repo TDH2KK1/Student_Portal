@@ -129,20 +129,82 @@ class ScheduleService {
 
     // Create schedule
     static createSchedule = async (data) => {
-        const { openCourseId, teacherId, room, dayOfWeek, startTime, endTime, startDate, endDate, status } = data;
+        const {
+            courseId,
+            openCourseId,
+            teacherId,
+            room,
+            dayOfWeek,
+            startTime,
+            endTime,
+            startDate,
+            endDate,
+            status,
+            semester,
+            maxStudents,
+        } = data;
 
-        // Validate open course exists
-        const openCourse = await openCourseModel.findByPk(openCourseId);
-        if (!openCourse) {
-            throw new NotFoundError('Không tìm thấy học phần mở');
-        }
+        // Nếu có courseId (tạo từ môn học), tìm hoặc tạo openCourse
+        let finalOpenCourseId = openCourseId;
 
-        // Validate teacher exists
-        const teacher = await usersModel.findOne({
-            where: { id: teacherId, role: 'teacher' },
-        });
-        if (!teacher) {
-            throw new NotFoundError('Không tìm thấy giảng viên');
+        if (courseId && !openCourseId) {
+            // Validate course exists
+            const course = await coursesModel.findByPk(courseId);
+            if (!course) {
+                throw new NotFoundError('Không tìm thấy môn học');
+            }
+
+            // Validate teacher exists
+            const teacher = await usersModel.findOne({
+                where: { id: teacherId, role: 'teacher' },
+            });
+            if (!teacher) {
+                throw new NotFoundError('Không tìm thấy giảng viên');
+            }
+
+            // Tìm openCourse đã tồn tại với course và teacher này
+            let openCourse = await openCourseModel.findOne({
+                where: {
+                    courseId,
+                    teacherId,
+                    semester: semester || 1,
+                    status: 'active',
+                },
+            });
+
+            // Nếu chưa có, tạo mới openCourse
+            if (!openCourse) {
+                openCourse = await openCourseModel.create({
+                    courseId,
+                    departmentId: course.departmentId,
+                    majorId: course.majorId,
+                    teacherId,
+                    semester: semester || 1,
+                    maxStudents: maxStudents || 50,
+                    startDate: startDate,
+                    endDate: endDate,
+                    status: 'active',
+                });
+                console.log('✓ Đã tạo học phần mở mới:', openCourse.id);
+            }
+
+            finalOpenCourseId = openCourse.id;
+        } else if (openCourseId) {
+            // Validate open course exists (nếu truyền trực tiếp openCourseId)
+            const openCourse = await openCourseModel.findByPk(openCourseId);
+            if (!openCourse) {
+                throw new NotFoundError('Không tìm thấy học phần mở');
+            }
+
+            // Validate teacher exists
+            const teacher = await usersModel.findOne({
+                where: { id: teacherId, role: 'teacher' },
+            });
+            if (!teacher) {
+                throw new NotFoundError('Không tìm thấy giảng viên');
+            }
+        } else {
+            throw new BadRequestError('Phải cung cấp courseId hoặc openCourseId');
         }
 
         // Check for conflicts
@@ -162,7 +224,7 @@ class ScheduleService {
 
         // Create schedule
         const schedule = await scheduleModel.create({
-            openCourseId,
+            openCourseId: finalOpenCourseId,
             teacherId,
             room,
             dayOfWeek,
