@@ -1,6 +1,6 @@
 const modelUser = require('../models/users.model');
 const modelApiKey = require('../models/apiKey.model');
-
+const modelRole = require('../models/role.model');
 const modelDepartment = require('../models/departments.model');
 const modelMajor = require('../models/majors.model');
 
@@ -17,7 +17,19 @@ const SendMailForgotPassword = require('../utils/sendMailForgotPassword');
 
 class UserService {
     async createUser(data) {
-        const { fullName, email, password, role, birthDay, phone, address, startDate, endDate } = data;
+        const {
+            fullName,
+            email,
+            password,
+            roleId,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+            departmentId,
+            majorId,
+        } = data;
         const findUser = await modelUser.findOne({ where: { email } });
         if (findUser) {
             throw new ConflictRequestError('Email đã tồn tại');
@@ -37,14 +49,16 @@ class UserService {
             address,
             startDate,
             endDate,
-            role,
+            roleId,
+            departmentId,
+            majorId,
         });
 
         return newUser;
     }
 
     async authUser(id) {
-        const findUser = await modelUser.findById(id);
+        const findUser = await modelUser.findOne({ where: { id } });
         if (!findUser) {
             throw new BadRequestError('User không tồn tại');
         }
@@ -60,6 +74,11 @@ class UserService {
             throw new BadRequestError('Tài khoản hoặc mật khẩu không chính xác');
         }
 
+        const role = await modelRole.findOne({ where: { id: user.roleId } });
+        if (!role) {
+            throw new BadRequestError('Role không tồn tại');
+        }
+
         const checkPassword = bcrypt.compareSync(password, user.password);
         if (!checkPassword) {
             throw new BadRequestError('Tài khoản hoặc mật khẩu không chính xác');
@@ -68,7 +87,7 @@ class UserService {
 
         const token = await createToken({ id: user.id });
         const refreshToken = await createRefreshToken({ id: user.id });
-        return { user, token, refreshToken };
+        return { user, token, refreshToken, role: role.dataValues.name };
     }
 
     async logout(id) {
@@ -91,10 +110,12 @@ class UserService {
             data.map(async (user) => {
                 const department = await modelDepartment.findOne({ where: { id: user.departmentId } });
                 const major = await modelMajor.findOne({ where: { id: user.majorId } });
+                const role = await modelRole.findOne({ where: { id: user.roleId } });
                 return {
                     ...user.dataValues,
                     departmentName: department?.departmentName || null,
                     majorName: major?.majorName || null,
+                    roleName: role?.name || null,
                 };
             }),
         );
@@ -102,7 +123,8 @@ class UserService {
     }
 
     async getTeacher() {
-        const data = await modelUser.findAll({ where: { role: 'teacher' } });
+        const idTeacher = await modelRole.findOne({ where: { name: 'teacher' } });
+        const data = await modelUser.findAll({ where: { roleId: idTeacher.id } });
         return data;
     }
 

@@ -19,12 +19,12 @@ function LoginPage() {
                 window.location.reload();
             }, 1000);
 
-            if (res.metadata.user.role === 'admin') {
+            if (res.metadata.role === 'admin') {
                 navigate('/admin');
-            } else if (res.metadata.user.role === 'user') {
+            } else if (res.metadata.role === 'user') {
                 navigate('/user');
-            } else if (res.metadata.user.role === 'lecturer') {
-                navigate('/lecturer');
+            } else if (res.metadata.role === 'teacher') {
+                navigate('/teacher');
             }
         } catch (error) {
             toast.error(error.response.data.message);

@@ -3,6 +3,7 @@ import { UserCheck, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar }
 import { Table, Button, Input, Modal, Form, message, DatePicker } from 'antd';
 import dayjs from 'dayjs';
 import { requestCreateUser, requestGetAllUserAdmin } from '../../config/UserRequest';
+import { requestGetAllRoles } from '../../config/RoleRequest';
 
 function TeachersPage() {
     const [searchText, setSearchText] = useState('');
@@ -10,18 +11,29 @@ function TeachersPage() {
     const [editingTeacher, setEditingTeacher] = useState(null);
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [roles, setRoles] = useState([]);
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchTeachers();
+        fetchRoles();
     }, []);
+
+    const fetchRoles = async () => {
+        try {
+            const res = await requestGetAllRoles();
+            setRoles(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách vai trò');
+        }
+    };
 
     const fetchTeachers = async () => {
         setLoading(true);
         try {
             const res = await requestGetAllUserAdmin();
             // Filter only teachers (role === 'teacher')
-            const teacherData = res.metadata.filter((user) => user.role === 'teacher');
+            const teacherData = res.metadata.filter((user) => user.roleName === 'teacher');
             setTeachers(teacherData);
             setLoading(false);
         } catch (error) {
@@ -158,7 +170,7 @@ function TeachersPage() {
                     // Format birthDay to ISO string if exists
                     const formattedValues = {
                         ...values,
-                        role: 'teacher', // Always set role as 'teacher' for teachers
+                        roleId: roles.find((role) => role.name === 'teacher').id, // Always set role as 'teacher' for teachers
                         birthDay: values.birthDay ? values.birthDay.format('YYYY-MM-DD') : null,
                     };
 

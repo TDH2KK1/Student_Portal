@@ -57,9 +57,9 @@ const User = connect.define(
             type: DataTypes.STRING,
             allowNull: true,
         },
-        role: {
-            type: DataTypes.ENUM('admin', 'user', 'teacher'),
-            allowNull: false,
+        roleId: {
+            type: DataTypes.STRING,
+            allowNull: true,
         },
     },
     {

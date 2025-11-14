@@ -1,6 +1,7 @@
 const { AuthFailureError, BadRequestError } = require('../core/error.response');
 const { verifyToken } = require('../utils/jwt');
 const modelUser = require('../models/users.model');
+const modelRole = require('../models/role.model');
 
 const asyncHandler = (fn) => {
     return (req, res, next) => {
@@ -30,10 +31,16 @@ const authAdmin = async (req, res, next) => {
         const token = user;
         const decoded = await verifyToken(token);
         const { id } = decoded;
-        console.log(decoded);
 
         const findUser = await modelUser.findOne({ where: { id } });
-        if (!findUser || findUser.role !== 'admin') {
+
+        const role = await modelRole.findOne({ where: { id: findUser.dataValues.roleId } });
+
+        if (!role) {
+            throw new AuthFailureError('Role không tồn tại');
+        }
+
+        if (!findUser || role.dataValues.name !== 'admin') {
             throw new AuthFailureError('Bạn không có quyền truy cập');
         }
         next();

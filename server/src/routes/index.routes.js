@@ -7,6 +7,7 @@ const openCourseRoutes = require('./openCourse.routes');
 const studentOpenCoursesRoutes = require('./studentOpenCourses.routes');
 const scheduleRoutes = require('./schedule.routes');
 const teacherRoutes = require('./teacher.routes');
+const roleRoutes = require('./role.routes');
 
 function routes(app) {
     app.use('/api/users', userRoutes);
@@ -18,6 +19,7 @@ function routes(app) {
     app.use('/api/student-open-courses', studentOpenCoursesRoutes);
     app.use('/api/schedules', scheduleRoutes);
     app.use('/api/teacher', teacherRoutes);
+    app.use('/api/roles', roleRoutes);
 }
 
 module.exports = routes;

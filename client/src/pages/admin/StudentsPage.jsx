@@ -5,6 +5,7 @@ import dayjs from 'dayjs';
 import { requestCreateUser, requestGetAllUserAdmin, requestUpdateStudent } from '../../config/UserRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import { requestGetMajors } from '../../config/MajorsRequest';
+import { requestGetAllRoles } from '../../config/RoleRequest';
 
 function StudentsPage() {
     const [searchText, setSearchText] = useState('');
@@ -15,20 +16,31 @@ function StudentsPage() {
     const [majors, setMajors] = useState([]);
     const [filteredMajors, setFilteredMajors] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [roles, setRoles] = useState([]);
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchStudents();
         fetchDepartments();
         fetchMajors();
+        fetchRoles();
     }, []);
+
+    const fetchRoles = async () => {
+        try {
+            const res = await requestGetAllRoles();
+            setRoles(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách vai trò');
+        }
+    };
 
     const fetchStudents = async () => {
         setLoading(true);
         try {
             const res = await requestGetAllUserAdmin();
             // Filter only students (role === 'user')
-            const studentData = res.metadata.filter((user) => user.role === 'user');
+            const studentData = res.metadata.filter((user) => user.roleName === 'student');
             setStudents(studentData);
             setLoading(false);
         } catch (error) {
@@ -171,6 +183,7 @@ function StudentsPage() {
             address: record.address,
             birthDay: record.birthDay ? dayjs(record.birthDay) : null,
             departmentId: record.departmentId,
+            roleId: roles.find((role) => role.name === 'student').id,
             majorId: record.majorId,
             startDate: record.startDate ? dayjs(record.startDate) : null,
             endDate: record.endDate ? dayjs(record.endDate) : null,
@@ -215,7 +228,7 @@ function StudentsPage() {
                     // Format dates to ISO string if exists
                     const formattedValues = {
                         ...values,
-                        role: 'user', // Always set role as 'user' for students
+                        roleId: roles.find((role) => role.name === 'student').id,
                         birthDay: values.birthDay ? values.birthDay.format('YYYY-MM-DD') : null,
                         startDate: values.startDate ? values.startDate.format('YYYY-MM-DD') : null,
                         endDate: values.endDate ? values.endDate.format('YYYY-MM-DD') : null,
@@ -237,6 +250,8 @@ function StudentsPage() {
                     setFilteredMajors([]);
                     fetchStudents();
                 } catch (error) {
+                    console.log(error);
+
                     message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })

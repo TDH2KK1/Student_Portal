@@ -76,7 +76,7 @@ function OpenCoursesPage() {
             setTeachers(res.metadata);
             setLoading(false);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách giảng viên');
+            message.error(error.response.data.message);
         }
     };
 

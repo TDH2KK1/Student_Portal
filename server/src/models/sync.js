@@ -10,6 +10,7 @@ const StudentOpenCourses = require('../models/studentOpenCourses.model');
 const ClassSchedules = require('../models/classSchedules.model');
 const Schedule = require('../models/schedule.model');
 const dropAllTables = require('./dropAllTables');
+const Role = require('../models/role.model');
 
 const sync = async () => {
     try {
@@ -45,6 +46,9 @@ const sync = async () => {
         // Bước 3: Sync các bảng còn lại
         await OpenCourse.sync({ alter: true });
         console.log('✓ openCourses synced');
+
+        await Role.sync({ alter: true });
+        console.log('✓ roles synced');
 
         await StudentOpenCourses.sync({ alter: true });
         console.log('✓ studentOpenCourses synced');

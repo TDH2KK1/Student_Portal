@@ -9,13 +9,21 @@ const { BadRequestError, NotFoundError } = require('../core/error.response');
 class TeacherService {
     async getCourseOfTeacher(teacherId) {
         const courses = await openCourseModel.findAll({ where: { teacherId } });
+
+        console.log(`📚 Found ${courses.length} openCourses for teacher ${teacherId}`);
+
         const data = await Promise.all(
             courses.map(async (course) => {
                 const courseData = await courseModel.findOne({ where: { id: course.courseId } });
-                return {
+                const result = {
                     ...course.dataValues,
-                    courseName: courseData.courseName,
+                    courseName: courseData?.courseName || 'N/A',
+                    courseCode: courseData?.courseCode || 'N/A',
                 };
+
+                console.log(`  - OpenCourse ID: ${result.id}, Course: ${result.courseName} (${result.courseCode})`);
+
+                return result;
             }),
         );
         return data;
@@ -147,10 +155,17 @@ class TeacherService {
         // Kiểm tra giảng viên có dạy học phần này không
         const openCourse = await openCourseModel.findOne({
             where: { id: openCourseId, teacherId },
+            include: [
+                {
+                    model: courseModel,
+                    as: 'course',
+                    attributes: ['id', 'courseCode', 'courseName'],
+                },
+            ],
         });
 
         if (!openCourse) {
-            throw new NotFoundError('Bạn không có quyền truy cập học phần này');
+            throw new NotFoundError('Bạn không có quyền truy cập học phần này hoặc học phần không tồn tại');
         }
 
         // Lấy tất cả sinh viên đăng ký học phần này
@@ -160,11 +175,13 @@ class TeacherService {
                 {
                     model: usersModel,
                     as: 'student',
-                    attributes: ['id', 'fullName', 'studentCode'],
+                    attributes: ['id', 'fullName', 'studentCode', 'email'],
                 },
             ],
             order: [['createdAt', 'ASC']],
         });
+
+        console.log(`📊 Found ${studentCourses.length} students for openCourse ${openCourseId}`);
 
         // Format data
         const grades = studentCourses.map((sc, index) => ({
@@ -172,6 +189,7 @@ class TeacherService {
             studentId: sc.studentId,
             studentCode: sc.student?.studentCode || 'N/A',
             fullName: sc.student?.fullName || 'N/A',
+            email: sc.student?.email || '',
             attendanceScore: sc.attendanceScore || 0,
             midtermScore: sc.midtermScore || 0,
             finalScore: sc.finalScore || 0,

@@ -1,7 +1,7 @@
 const classModel = require('../models/class.model');
 const userModel = require('../models/users.model');
 const departmentModel = require('../models/departments.model');
-
+const modelRole = require('../models/role.model');
 class ClassService {
     async createClass(classCode, className, facultyId, teacherId) {
         const classData = await classModel.create({
@@ -14,8 +14,9 @@ class ClassService {
     }
 
     async getClasses() {
+        const idTeacher = await modelRole.findOne({ where: { name: 'teacher' } });
         const classes = await classModel.findAll();
-        const teachers = await userModel.findAll({ where: { role: 'teacher' } });
+        const teachers = await userModel.findAll({ where: { roleId: idTeacher.id } });
         const departments = await departmentModel.findAll();
 
         // Dùng Promise.all vì bên trong map có async

@@ -13,19 +13,19 @@ export function Provider({ children }) {
 
     const fetchAuth = async () => {
         const res = await requestAuth();
-        const bytes = CryptoJS.AES.decrypt(res.metadata.auth, import.meta.env.VITE_SECRET_CRYPTO);
+        const bytes = CryptoJS.AES.decrypt(res.metadata, import.meta.env.VITE_SECRET_CRYPTO);
         const originalText = bytes.toString(CryptoJS.enc.Utf8);
         const user = JSON.parse(originalText);
         setDataUser(user);
     };
 
-    // useEffect(() => {
-    //     const token = cookies.get('logged');
-    //     if (!token) {
-    //         return;
-    //     }
-    //     fetchAuth();
-    // }, []);
+    useEffect(() => {
+        const token = cookies.get('logged');
+        if (!token) {
+            return;
+        }
+        fetchAuth();
+    }, []);
 
     return (
         <Context.Provider

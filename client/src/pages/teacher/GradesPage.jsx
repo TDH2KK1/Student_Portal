@@ -6,7 +6,6 @@ import {
     // requestGetGradesByCourse,
     requestBulkUpdateGrades,
 } from '../../config/TeacherRequest';
-// import { requestGetGradesByCourse } from '../../config/';
 
 function GradesPage() {
     const [selectedCourse, setSelectedCourse] = useState('');
@@ -77,8 +76,8 @@ function GradesPage() {
                     if (grade.id === id) {
                         const updated = { ...grade, [field]: numValue };
                         // Recalculate total (10% chuyên cần, 30% giữa kỳ, 60% cuối kỳ)
-                        updated.total =
-                            ((updated.attendance / 10) * 10 + updated.midterm * 30 + updated.final * 60) / 100;
+                        updated.total = updated.attendance * 0.1 + updated.midterm * 0.3 + updated.final * 0.6;
+                        updated.total = Math.round(updated.total * 100) / 100; // Làm tròn 2 chữ số
                         return updated;
                     }
                     return grade;
@@ -95,19 +94,26 @@ function GradesPage() {
 
         setSaving(true);
         try {
-            const gradesData = grades.map((grade) => ({
-                id: grade.id,
-                attendanceScore: grade.attendance || null,
-                midtermScore: grade.midterm || null,
-                finalScore: grade.final || null,
+            // Chuyển đổi dữ liệu theo format mới
+            const studentsData = grades.map((grade) => ({
+                studentId: grade.studentId,
+                attendanceScore: grade.attendance || 0,
+                midtermScore: grade.midterm || 0,
+                finalScore: grade.final || 0,
             }));
 
-            const res = await requestBulkUpdateGrades(selectedCourse, gradesData);
-            message.success(`Đã lưu điểm thành công! (${res.metadata.success} điểm đã cập nhật)`);
+            const res = await requestBulkUpdateGrades(selectedCourse, studentsData);
+            message.success(`Đã lưu điểm thành công! (${res.metadata.successCount}/${res.metadata.total} sinh viên)`);
+
+            // Hiển thị lỗi nếu có
+            if (res.metadata.errors && res.metadata.errors.length > 0) {
+                console.warn('Một số sinh viên không cập nhật được:', res.metadata.errors);
+            }
+
             // Refresh data
             fetchGrades(selectedCourse);
         } catch (error) {
-            message.error('Lỗi khi lưu điểm');
+            message.error(error.response?.data?.message || 'Lỗi khi lưu điểm');
             console.error(error);
         } finally {
             setSaving(false);

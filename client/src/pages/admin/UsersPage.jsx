@@ -3,6 +3,7 @@ import { Users as UsersIcon, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, C
 import { Table, Button, Input, Modal, Form, Select, message, Tag, DatePicker } from 'antd';
 import dayjs from 'dayjs';
 import { requestCreateUser, requestGetAllUserAdmin } from '../../config/UserRequest';
+import { requestGetAllRoles } from '../../config/RoleRequest';
 
 function UsersPage() {
     const [searchText, setSearchText] = useState('');
@@ -11,11 +12,22 @@ function UsersPage() {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selectedRole, setSelectedRole] = useState('all');
+    const [roles, setRoles] = useState([]);
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchUsers();
+        fetchRoles();
     }, []);
+
+    const fetchRoles = async () => {
+        try {
+            const res = await requestGetAllRoles();
+            setRoles(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách vai trò');
+        }
+    };
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -464,9 +476,11 @@ function UsersPage() {
                         rules={[{ required: true, message: 'Vui lòng chọn vai trò!' }]}
                     >
                         <Select placeholder="Chọn vai trò" size="large">
-                            <Select.Option value="admin">Quản trị viên</Select.Option>
-                            <Select.Option value="teacher">Giảng viên</Select.Option>
-                            <Select.Option value="user">Sinh viên</Select.Option>
+                            {roles.map((role) => (
+                                <Select.Option key={role.id} value={role.name}>
+                                    {role.name}
+                                </Select.Option>
+                            ))}
                         </Select>
                     </Form.Item>
 
