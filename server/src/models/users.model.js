@@ -58,7 +58,7 @@ const User = connect.define(
             allowNull: true,
         },
         roleId: {
-            type: DataTypes.STRING,
+            type: DataTypes.UUID,
             allowNull: true,
         },
     },

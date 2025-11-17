@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 function Header() {
     return (
@@ -50,16 +51,19 @@ function Header() {
                     {/* Right Side - Language and Login */}
                     <div className="flex items-center space-x-4">
                         {/* Login Button */}
-                        <button
-                            className="px-4 py-2 border border-white rounded text-white hover:bg-white transition-all duration-200 relative"
-                            style={{
-                                backgroundColor: '#a11c2d',
-                                boxShadow: '0 2px 4px rgba(161, 28, 45, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-                                background: 'linear-gradient(180deg, #b51e35 0%, #a11c2d 50%, #8f1a26 100%)',
-                            }}
-                        >
-                            ĐĂNG NHẬP
-                        </button>
+                        <Link to="/login">
+                            <button
+                                className="px-4 py-2 border border-white rounded text-white hover:bg-white transition-all duration-200 relative"
+                                style={{
+                                    backgroundColor: '#a11c2d',
+                                    boxShadow:
+                                        '0 2px 4px rgba(161, 28, 45, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+                                    background: 'linear-gradient(180deg, #b51e35 0%, #a11c2d 50%, #8f1a26 100%)',
+                                }}
+                            >
+                                ĐĂNG NHẬP
+                            </button>
+                        </Link>
                     </div>
                 </div>
 

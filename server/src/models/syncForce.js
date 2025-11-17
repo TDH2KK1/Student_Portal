@@ -14,38 +14,38 @@ const {
 
 const syncForce = async () => {
     try {
-        console.log('🔄 Bắt đầu đồng bộ database với force: true...');
+        console.log('🔄 Bắt đầu đồng bộ database với ...');
         console.log('⚠️  CẢNH BÁO: Tất cả dữ liệu sẽ bị xóa!');
 
         // Sync theo thứ tự: bảng con trước (để drop), bảng cha sau
-        await ClassSchedules.sync({ force: true });
+        await ClassSchedules.sync({});
         console.log('✅ ClassSchedules synced');
 
-        await StudentOpenCourses.sync({ force: true });
+        await StudentOpenCourses.sync({});
         console.log('✅ StudentOpenCourses synced');
 
-        await OpenCourse.sync({ force: true });
+        await OpenCourse.sync({});
         console.log('✅ OpenCourse synced');
 
-        await Class.sync({ force: true });
+        await Class.sync({});
         console.log('✅ Class synced');
 
-        await Course.sync({ force: true });
+        await Course.sync({});
         console.log('✅ Course synced');
 
-        await User.sync({ force: true });
+        await User.sync({});
         console.log('✅ User synced');
 
-        await Major.sync({ force: true });
+        await Major.sync({});
         console.log('✅ Major synced');
 
-        await Department.sync({ force: true });
+        await Department.sync({});
         console.log('✅ Department synced');
 
-        await apiKeyModel.sync({ force: true });
+        await apiKeyModel.sync({});
         console.log('✅ ApiKey synced');
 
-        console.log('\n✅ Tất cả các bảng đã được đồng bộ thành công với force: true!');
+        console.log('\n✅ Tất cả các bảng đã được đồng bộ thành công với !');
         console.log('📝 Lưu ý: Tất cả dữ liệu cũ đã bị xóa.');
 
         process.exit(0);
@@ -55,15 +55,4 @@ const syncForce = async () => {
     }
 };
 
-syncForce();
-
-
-
-
-
-
-
-
-
-
-
+module.exports = syncForce;

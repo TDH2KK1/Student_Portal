@@ -49,3 +49,9 @@ export const requestBulkCreateSchedules = async (data) => {
     const res = await apiClient.post(`${apiSchedule}/bulk`, data);
     return res.data;
 };
+
+// Get schedules by student
+export const requestGetSchedulesByStudent = async (studentId) => {
+    const res = await apiClient.get(`${apiSchedule}/student/${studentId}`);
+    return res.data;
+};

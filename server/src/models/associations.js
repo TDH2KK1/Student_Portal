@@ -1,17 +1,36 @@
-const User = require('./users.model');
+// ============================================================================
+// IMPORT TẤT CẢ CÁC MODELS
+// ============================================================================
+const Role = require('./role.model');
 const Department = require('./departments.model');
 const Major = require('./majors.model');
 const Course = require('./courses.model');
+const User = require('./users.model');
 const Class = require('./class.model');
 const OpenCourse = require('./openCourse.model');
 const StudentOpenCourses = require('./studentOpenCourses.model');
 const ClassSchedules = require('./classSchedules.model');
 const Schedule = require('./schedule.model');
+const ApiKey = require('./apiKey.model');
 
-// Định nghĩa các mối quan hệ giữa các bảng
+// ============================================================================
+// ĐỊNH NGHĨA CÁC MỐI QUAN HỆ GIỮA CÁC BẢNG (THEO SƠ ĐỒ DATABASE)
+// ============================================================================
 
-// ============ DEPARTMENT (KHOA) ============
-// Department -> Majors (1-n)
+// ============ 1. ROLE (VAI TRÒ) ============
+// Role (1) -> Users (n)
+Role.hasMany(User, {
+    foreignKey: 'roleId',
+    as: 'users',
+    onDelete: 'RESTRICT', // Không cho xóa role nếu còn user
+});
+User.belongsTo(Role, {
+    foreignKey: 'roleId',
+    as: 'role',
+});
+
+// ============ 2. DEPARTMENT (KHOA) ============
+// Department (1) -> Majors (n)
 Department.hasMany(Major, {
     foreignKey: 'departmentId',
     as: 'majors',
@@ -22,7 +41,7 @@ Major.belongsTo(Department, {
     as: 'department',
 });
 
-// Department -> Courses (1-n)
+// Department (1) -> Courses (n)
 Department.hasMany(Course, {
     foreignKey: 'departmentId',
     as: 'courses',
@@ -33,7 +52,7 @@ Course.belongsTo(Department, {
     as: 'department',
 });
 
-// Department -> Users (1-n)
+// Department (1) -> Users (n)
 Department.hasMany(User, {
     foreignKey: 'departmentId',
     as: 'users',
@@ -44,7 +63,7 @@ User.belongsTo(Department, {
     as: 'department',
 });
 
-// Department -> Classes (1-n)
+// Department (1) -> Classes (n) - qua facultyId
 Department.hasMany(Class, {
     foreignKey: 'facultyId',
     as: 'classes',
@@ -55,7 +74,7 @@ Class.belongsTo(Department, {
     as: 'faculty',
 });
 
-// Department -> OpenCourses (1-n)
+// Department (1) -> OpenCourses (n)
 Department.hasMany(OpenCourse, {
     foreignKey: 'departmentId',
     as: 'openCourses',
@@ -66,8 +85,8 @@ OpenCourse.belongsTo(Department, {
     as: 'department',
 });
 
-// ============ MAJOR (NGÀNH HỌC) ============
-// Major -> Courses (1-n)
+// ============ 3. MAJOR (NGÀNH HỌC) ============
+// Major (1) -> Courses (n)
 Major.hasMany(Course, {
     foreignKey: 'majorId',
     as: 'courses',
@@ -78,7 +97,7 @@ Course.belongsTo(Major, {
     as: 'major',
 });
 
-// Major -> Users (1-n)
+// Major (1) -> Users (n)
 Major.hasMany(User, {
     foreignKey: 'majorId',
     as: 'users',
@@ -89,7 +108,7 @@ User.belongsTo(Major, {
     as: 'major',
 });
 
-// Major -> OpenCourses (1-n)
+// Major (1) -> OpenCourses (n)
 Major.hasMany(OpenCourse, {
     foreignKey: 'majorId',
     as: 'openCourses',
@@ -100,8 +119,8 @@ OpenCourse.belongsTo(Major, {
     as: 'major',
 });
 
-// ============ COURSE (MÔN HỌC) ============
-// Course -> OpenCourses (1-n)
+// ============ 4. COURSE (MÔN HỌC) ============
+// Course (1) -> OpenCourses (n)
 Course.hasMany(OpenCourse, {
     foreignKey: 'courseId',
     as: 'openCourses',
@@ -112,33 +131,36 @@ OpenCourse.belongsTo(Course, {
     as: 'course',
 });
 
-// ============ USER (NGƯỜI DÙNG - GIÁO VIÊN/SINH VIÊN) ============
-// User (Teacher) -> Classes (1-n) - Giáo viên chủ nhiệm
+// ============ 5. USER (NGƯỜI DÙNG) ============
+// User (Teacher) (1) -> Classes (n) - Giáo viên chủ nhiệm lớp qua teacherId
+// ⚠️ CIRCULAR DEPENDENCY với Class -> User (classId) nên dùng constraints: false
 User.hasMany(Class, {
     foreignKey: 'teacherId',
     as: 'managedClasses',
     onDelete: 'RESTRICT',
-    constraints: false, // Tắt constraint để tránh circular dependency
+    constraints: false,
 });
 Class.belongsTo(User, {
     foreignKey: 'teacherId',
     as: 'teacher',
-    constraints: false, // Tắt constraint để tránh circular dependency
+    constraints: false,
 });
 
-// User (Student) -> Class (n-1) - Sinh viên thuộc lớp
-User.belongsTo(Class, {
-    foreignKey: 'classId',
-    as: 'class',
-    constraints: false, // Tắt constraint để tránh circular dependency
-});
+// Class (1) -> Users (n) - Sinh viên thuộc lớp qua classId
+// ⚠️ CIRCULAR DEPENDENCY với User -> Class (teacherId) nên dùng constraints: false
 Class.hasMany(User, {
     foreignKey: 'classId',
     as: 'students',
     onDelete: 'SET NULL',
+    constraints: false,
+});
+User.belongsTo(Class, {
+    foreignKey: 'classId',
+    as: 'class',
+    constraints: false,
 });
 
-// User (Teacher) -> OpenCourses (1-n) - Giáo viên giảng dạy
+// User (Teacher) (1) -> OpenCourses (n) - Giáo viên dạy học phần qua teacherId
 User.hasMany(OpenCourse, {
     foreignKey: 'teacherId',
     as: 'teachingCourses',
@@ -149,7 +171,7 @@ OpenCourse.belongsTo(User, {
     as: 'teacher',
 });
 
-// User (Student) -> StudentOpenCourses (1-n) - Sinh viên đăng ký môn
+// User (Student) (1) -> StudentOpenCourses (n) - Sinh viên đăng ký học phần qua studentId
 User.hasMany(StudentOpenCourses, {
     foreignKey: 'studentId',
     as: 'registeredCourses',
@@ -160,10 +182,10 @@ StudentOpenCourses.belongsTo(User, {
     as: 'student',
 });
 
-// User (Teacher) -> ClassSchedules (1-n) - Giáo viên dạy theo lịch
+// User (Teacher) (1) -> ClassSchedules (n) - Giáo viên dạy theo lịch qua teacherId
 User.hasMany(ClassSchedules, {
     foreignKey: 'teacherId',
-    as: 'schedules',
+    as: 'classSchedules',
     onDelete: 'RESTRICT',
 });
 ClassSchedules.belongsTo(User, {
@@ -171,8 +193,19 @@ ClassSchedules.belongsTo(User, {
     as: 'teacher',
 });
 
-// ============ OPENCOURSE (LỚP HỌC PHẦN) ============
-// OpenCourse -> StudentOpenCourses (1-n)
+// User (1) -> ApiKeys (n)
+User.hasMany(ApiKey, {
+    foreignKey: 'userId',
+    as: 'apiKeys',
+    onDelete: 'CASCADE',
+});
+ApiKey.belongsTo(User, {
+    foreignKey: 'userId',
+    as: 'user',
+});
+
+// ============ 6. OPENCOURSE (HỌC PHẦN MỞ) ============
+// OpenCourse (1) -> StudentOpenCourses (n) - Học phần có nhiều sinh viên đăng ký
 OpenCourse.hasMany(StudentOpenCourses, {
     foreignKey: 'openCourseId',
     as: 'students',
@@ -183,7 +216,7 @@ StudentOpenCourses.belongsTo(OpenCourse, {
     as: 'openCourse',
 });
 
-// OpenCourse -> ClassSchedules (1-n)
+// OpenCourse (1) -> ClassSchedules (n) - Học phần có nhiều lịch học
 OpenCourse.hasMany(ClassSchedules, {
     foreignKey: 'openCourseId',
     as: 'schedules',
@@ -194,8 +227,8 @@ ClassSchedules.belongsTo(OpenCourse, {
     as: 'openCourse',
 });
 
-// ============ SCHEDULE (LỊCH HỌC MỚI) ============
-// User (Teacher) -> Schedule (1-n) - Giáo viên dạy theo lịch
+// ============ 7. SCHEDULE (Bảng mới nếu có) ============
+// User (Teacher) (1) -> Schedule (n)
 User.hasMany(Schedule, {
     foreignKey: 'teacherId',
     as: 'teachingSchedules',
@@ -206,7 +239,7 @@ Schedule.belongsTo(User, {
     as: 'teacher',
 });
 
-// OpenCourse -> Schedule (1-n)
+// OpenCourse (1) -> Schedule (n)
 OpenCourse.hasMany(Schedule, {
     foreignKey: 'openCourseId',
     as: 'courseSchedules',
@@ -217,14 +250,19 @@ Schedule.belongsTo(OpenCourse, {
     as: 'openCourse',
 });
 
+// ============================================================================
+// EXPORT TẤT CẢ MODELS ĐỂ SỬ DỤNG TRONG TOÀN BỘ DỰ ÁN
+// ============================================================================
 module.exports = {
-    User,
+    Role,
     Department,
     Major,
     Course,
+    User,
     Class,
     OpenCourse,
     StudentOpenCourses,
     ClassSchedules,
     Schedule,
+    ApiKey,
 };

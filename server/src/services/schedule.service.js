@@ -2,8 +2,10 @@ const scheduleModel = require('../models/schedule.model');
 const openCourseModel = require('../models/openCourse.model');
 const usersModel = require('../models/users.model');
 const coursesModel = require('../models/courses.model');
+const studentOpenCoursesModel = require('../models/studentOpenCourses.model');
 const { BadRequestError, NotFoundError } = require('../core/error.response');
 const { Op } = require('sequelize');
+const modelRole = require('../models/role.model');
 
 class ScheduleService {
     // Get all schedules with related data
@@ -138,9 +140,7 @@ class ScheduleService {
         }
 
         // Validate teacher exists
-        const teacher = await usersModel.findOne({
-            where: { id: teacherId, role: 'teacher' },
-        });
+        const teacher = await usersModel.findByPk(teacherId);
         if (!teacher) {
             throw new NotFoundError('Không tìm thấy giảng viên');
         }
@@ -315,6 +315,70 @@ class ScheduleService {
         const e2 = end2.replace(/:/g, '');
 
         return s1 < e2 && e1 > s2;
+    };
+
+    // Get schedules for a student based on their registered courses
+    static getSchedulesByStudent = async (studentId) => {
+        // First, get all open courses the student is registered for
+        const studentCourses = await studentOpenCoursesModel.findAll({
+            where: { studentId },
+            attributes: ['openCourseId'],
+        });
+
+        if (!studentCourses || studentCourses.length === 0) {
+            return [];
+        }
+
+        // Get list of openCourseIds
+        const openCourseIds = studentCourses.map((sc) => sc.openCourseId);
+
+        // Get all schedules for these open courses
+        const schedules = await scheduleModel.findAll({
+            where: {
+                openCourseId: { [Op.in]: openCourseIds },
+                status: 'active',
+            },
+            include: [
+                {
+                    model: openCourseModel,
+                    as: 'openCourse',
+                    include: [
+                        {
+                            model: coursesModel,
+                            as: 'course',
+                            attributes: ['id', 'courseCode', 'courseName', 'credit'],
+                        },
+                    ],
+                },
+                {
+                    model: usersModel,
+                    as: 'teacher',
+                    attributes: ['id', 'fullName', 'email'],
+                },
+            ],
+            order: [
+                ['dayOfWeek', 'ASC'],
+                ['startTime', 'ASC'],
+            ],
+        });
+
+        // Format response
+        return schedules.map((schedule) => ({
+            id: schedule.id,
+            openCourseId: schedule.openCourseId,
+            courseCode: schedule.openCourse?.course?.courseCode || 'N/A',
+            courseName: schedule.openCourse?.course?.courseName || 'N/A',
+            credits: schedule.openCourse?.course?.credit || 0,
+            teacherName: schedule.teacher?.fullName || 'N/A',
+            teacherEmail: schedule.teacher?.email || '',
+            room: schedule.room,
+            dayOfWeek: schedule.dayOfWeek,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+            startDate: schedule.startDate,
+            endDate: schedule.endDate,
+            status: schedule.status,
+        }));
     };
 }
 

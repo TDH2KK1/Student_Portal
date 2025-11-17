@@ -12,6 +12,9 @@ router.post('/bulk', asyncHandler(scheduleController.bulkCreateSchedules));
 // Get schedules by teacher
 router.get('/teacher/:teacherId', asyncHandler(scheduleController.getSchedulesByTeacher));
 
+// Get schedules by student
+router.get('/student/:studentId', asyncHandler(scheduleController.getSchedulesByStudent));
+
 // Get schedules by open course
 router.get('/open-course/:openCourseId', asyncHandler(scheduleController.getSchedulesByOpenCourse));
 

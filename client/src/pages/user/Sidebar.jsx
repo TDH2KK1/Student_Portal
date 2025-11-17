@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, User, BookOpen, Award, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { LayoutDashboard, User, BookOpen, Award, Calendar, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 
 function Sidebar() {
     const [collapsed, setCollapsed] = useState(false);
@@ -20,6 +20,11 @@ function Sidebar() {
             title: 'Đăng ký môn học',
             icon: BookOpen,
             path: '/user/register-courses',
+        },
+        {
+            title: 'Lịch học',
+            icon: Calendar,
+            path: '/user/schedule',
         },
         {
             title: 'Bảng điểm',

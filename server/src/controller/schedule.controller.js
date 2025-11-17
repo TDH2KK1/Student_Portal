@@ -73,6 +73,14 @@ class ScheduleController {
             metadata: await scheduleService.checkConflicts(req.body),
         }).send(res);
     };
+
+    // Get schedules for a student
+    getSchedulesByStudent = async (req, res, next) => {
+        new OK({
+            message: 'Lấy lịch học của sinh viên thành công',
+            metadata: await scheduleService.getSchedulesByStudent(req.params.studentId),
+        }).send(res);
+    };
 }
 
 module.exports = new ScheduleController();
