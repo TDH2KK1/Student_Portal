@@ -263,7 +263,36 @@ class StaffService {
             ],
         });
 
-        return schedules;
+        // Format data để frontend dễ sử dụng
+        const formattedSchedules = schedules.map((schedule) => {
+            const scheduleData = schedule.dataValues || schedule;
+            const openCourse = scheduleData.openCourse?.dataValues || scheduleData.openCourse;
+            const course = openCourse?.course?.dataValues || openCourse?.course;
+            const teacher = scheduleData.teacher?.dataValues || scheduleData.teacher;
+
+            return {
+                id: scheduleData.id,
+                openCourseId: scheduleData.openCourseId,
+                teacherId: scheduleData.teacherId,
+                dayOfWeek: scheduleData.dayOfWeek,
+                startTime: scheduleData.startTime,
+                endTime: scheduleData.endTime,
+                room: scheduleData.room,
+                startDate: scheduleData.startDate,
+                endDate: scheduleData.endDate,
+                status: scheduleData.status,
+                createdAt: scheduleData.createdAt,
+                updatedAt: scheduleData.updatedAt,
+                // Thông tin học phần
+                courseName: course?.courseName || 'N/A',
+                courseCode: course?.courseCode || 'N/A',
+                // Thông tin giảng viên
+                teacherName: teacher?.fullName || 'N/A',
+                teacherEmail: teacher?.email || '',
+            };
+        });
+
+        return formattedSchedules;
     }
 
     // ============================================================================
