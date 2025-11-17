@@ -4,16 +4,24 @@ import {
     AdminLayout,
     HomePage as AdminHomePage,
     FacultiesPage,
-    ClassesPage,
+    ClassesPage as AdminClassesPage,
     UsersPage,
     DepartmentsPage,
     MajorsPage,
     CoursesPage,
     OpenCoursesPage,
-    SchedulePage,
-    StudentsPage,
+    SchedulePage as AdminSchedulePage,
+    StudentsPage as AdminStudentsPage,
     TeachersPage,
 } from '../pages/admin';
+
+import {
+    StaffLayout,
+    ClassesPage as StaffClassesPage,
+    SchedulePage as StaffSchedulePage,
+    StudentsPage as StaffStudentsPage,
+} from '../pages/staff';
+
 import {
     UserLayout,
     HomePage as UserHomePage,
@@ -34,7 +42,6 @@ import {
     AssignmentsPage,
     AttendancePage,
 } from '../pages/teacher';
-import StaffLayout from '../pages/staff/StaffLayout';
 
 export const routes = [
     {
@@ -71,15 +78,15 @@ export const routes = [
             },
             {
                 path: 'schedules',
-                element: <SchedulePage />,
+                element: <AdminSchedulePage />,
             },
             {
                 path: 'classes',
-                element: <ClassesPage />,
+                element: <AdminClassesPage />,
             },
             {
                 path: 'students',
-                element: <StudentsPage />,
+                element: <AdminStudentsPage />,
             },
             {
                 path: 'teachers',
@@ -97,15 +104,15 @@ export const routes = [
         children: [
             {
                 path: 'schedules',
-                element: <SchedulePage />,
+                element: <StaffSchedulePage />,
             },
             {
                 path: 'classes',
-                element: <ClassesPage />,
+                element: <StaffClassesPage />,
             },
             {
                 path: 'students',
-                element: <StudentsPage />,
+                element: <StaffStudentsPage />,
             },
         ],
     },

@@ -32,7 +32,10 @@ function GradesPage() {
         courseCode: item.course?.courseCode || 'N/A',
         courseName: item.course?.courseName || 'N/A',
         credits: item.course?.credit || 0,
-        score: item.score,
+        score: item.totalScore || item.score, // Sử dụng totalScore (điểm tổng kết)
+        attendanceScore: item.attendanceScore || 0,
+        midtermScore: item.midtermScore || 0,
+        finalScore: item.finalScore || 0,
         status: item.status,
     }));
 
@@ -120,7 +123,43 @@ function GradesPage() {
             ),
         },
         {
-            title: 'Điểm',
+            title: 'Chuyên cần (10%)',
+            dataIndex: 'attendanceScore',
+            key: 'attendanceScore',
+            width: 120,
+            align: 'center',
+            render: (score) => (
+                <span className="font-semibold text-blue-600">
+                    {score > 0 ? score.toFixed(1) : '-'}
+                </span>
+            ),
+        },
+        {
+            title: 'Giữa kỳ (30%)',
+            dataIndex: 'midtermScore',
+            key: 'midtermScore',
+            width: 120,
+            align: 'center',
+            render: (score) => (
+                <span className="font-semibold text-orange-600">
+                    {score > 0 ? score.toFixed(1) : '-'}
+                </span>
+            ),
+        },
+        {
+            title: 'Cuối kỳ (60%)',
+            dataIndex: 'finalScore',
+            key: 'finalScore',
+            width: 120,
+            align: 'center',
+            render: (score) => (
+                <span className="font-semibold text-purple-600">
+                    {score > 0 ? score.toFixed(1) : '-'}
+                </span>
+            ),
+        },
+        {
+            title: 'Tổng kết',
             dataIndex: 'score',
             key: 'score',
             width: 120,
@@ -139,7 +178,7 @@ function GradesPage() {
                                 : '#EF4444',
                     }}
                 >
-                    {score === null ? 'Chưa có' : score.toFixed(1)}
+                    {score === null || score === 0 ? 'Chưa có' : score.toFixed(1)}
                 </span>
             ),
         },

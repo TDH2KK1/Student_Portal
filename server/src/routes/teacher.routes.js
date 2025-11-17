@@ -9,4 +9,9 @@ router.get('/courses', authUser, asyncHandler(teacherController.getCourseOfTeach
 router.get('/schedules', authUser, asyncHandler(teacherController.getScheduleOfTeacher));
 router.get('/students', authUser, asyncHandler(teacherController.getStudentsOfTeacher));
 
+// Grades management
+router.get('/courses/:openCourseId/grades', authUser, asyncHandler(teacherController.getGradesByCourse));
+router.put('/courses/:openCourseId/grades', authUser, asyncHandler(teacherController.bulkUpdateGrades));
+router.get('/courses/:openCourseId/grades/export', authUser, asyncHandler(teacherController.exportGrades));
+
 module.exports = router;

@@ -50,8 +50,14 @@ export const requestBulkCreateSchedules = async (data) => {
     return res.data;
 };
 
-// Get schedules by student
+// Get schedules by student (by ID - for admin)
 export const requestGetSchedulesByStudent = async (studentId) => {
     const res = await apiClient.get(`${apiSchedule}/student/${studentId}`);
+    return res.data;
+};
+
+// Get my schedule (authenticated user)
+export const requestGetMySchedule = async () => {
+    const res = await apiClient.get(`${apiSchedule}/my-schedule`);
     return res.data;
 };

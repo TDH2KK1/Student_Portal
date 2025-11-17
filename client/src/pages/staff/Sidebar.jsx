@@ -1,19 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import {
-    LayoutDashboard,
-    Building2,
-    Users,
-    UserCheck,
-    GraduationCap,
-    BookOpen,
-    Library,
-    Calendar,
-    CalendarClock,
-    ChevronLeft,
-    ChevronRight,
-    LogOut,
-} from 'lucide-react';
+import { Users, GraduationCap, CalendarClock, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 
 function Sidebar() {
     const [collapsed, setCollapsed] = useState(false);
@@ -64,7 +51,7 @@ function Sidebar() {
                         <NavLink
                             key={index}
                             to={item.path}
-                            end={item.path === '/admin'}
+                            end={item.path === '/staff'}
                             className={({ isActive }) =>
                                 `flex items-center gap-3 px-4 py-3 mb-2 rounded-lg transition-all duration-200 relative group ${
                                     isActive

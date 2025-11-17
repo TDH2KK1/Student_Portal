@@ -12,7 +12,6 @@ const roleModel = connect.define(
         name: {
             type: DataTypes.STRING,
             allowNull: false,
-            unique: true, // admin, user, teacher
         },
     },
     {

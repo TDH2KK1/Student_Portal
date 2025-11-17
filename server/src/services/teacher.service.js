@@ -5,6 +5,7 @@ const studentOpenCoursesModel = require('../models/studentOpenCourses.model');
 const usersModel = require('../models/users.model');
 const classModel = require('../models/class.model');
 const { BadRequestError, NotFoundError } = require('../core/error.response');
+const XLSX = require('xlsx');
 
 class TeacherService {
     async getCourseOfTeacher(teacherId) {
@@ -251,45 +252,110 @@ class TeacherService {
 
         for (const gradeData of gradesData) {
             try {
-                const studentCourse = await studentOpenCoursesModel.findByPk(gradeData.id);
+                // Tìm studentOpenCourse theo studentId và openCourseId
+                const studentCourse = await studentOpenCoursesModel.findOne({
+                    where: {
+                        studentId: gradeData.studentId,
+                        openCourseId: openCourseId,
+                    },
+                });
 
-                if (!studentCourse || studentCourse.openCourseId !== openCourseId) {
+                if (!studentCourse) {
                     errors.push({
-                        id: gradeData.id,
-                        error: 'Không tìm thấy bản ghi điểm',
+                        studentId: gradeData.studentId,
+                        error: 'Không tìm thấy bản ghi đăng ký học phần',
                     });
                     continue;
                 }
 
-                // Tính điểm tổng kết
+                // Tính điểm tổng kết (10% chuyên cần + 30% giữa kỳ + 60% cuối kỳ)
                 const { attendanceScore, midtermScore, finalScore } = gradeData;
-                const totalScore =
-                    ((attendanceScore || 0) / 10) * 10 +
-                    ((midtermScore || 0) / 10) * 30 +
-                    ((finalScore || 0) / 10) * 60;
+                const totalScore = (attendanceScore || 0) * 0.1 + (midtermScore || 0) * 0.3 + (finalScore || 0) * 0.6;
 
                 // Cập nhật điểm
                 await studentCourse.update({
-                    attendanceScore: attendanceScore || null,
-                    midtermScore: midtermScore || null,
-                    finalScore: finalScore || null,
-                    totalScore: totalScore || null,
+                    attendanceScore: attendanceScore || 0,
+                    midtermScore: midtermScore || 0,
+                    finalScore: finalScore || 0,
+                    totalScore: Math.round(totalScore * 100) / 100, // Làm tròn 2 chữ số
                 });
 
                 updatedGrades.push(studentCourse);
             } catch (error) {
                 errors.push({
-                    id: gradeData.id,
+                    studentId: gradeData.studentId,
                     error: error.message,
                 });
             }
         }
 
         return {
-            success: updatedGrades.length,
-            failed: errors.length,
-            updatedGrades,
+            successCount: updatedGrades.length,
+            errorCount: errors.length,
+            total: gradesData.length,
+            success: updatedGrades,
             errors,
+        };
+    }
+
+    async exportGradesToExcel(teacherId, openCourseId) {
+        // Lấy dữ liệu điểm
+        const grades = await this.getGradesByCourse(teacherId, openCourseId);
+
+        // Lấy thông tin course
+        const openCourse = await openCourseModel.findOne({
+            where: { id: openCourseId },
+            include: [
+                {
+                    model: courseModel,
+                    as: 'course',
+                    attributes: ['courseCode', 'courseName'],
+                },
+            ],
+        });
+
+        // Format dữ liệu cho Excel
+        const excelData = grades.map((grade, index) => ({
+            STT: index + 1,
+            'Mã sinh viên': grade.studentCode,
+            'Họ và tên': grade.fullName,
+            'Email': grade.email,
+            'Điểm chuyên cần (10%)': grade.attendanceScore || 0,
+            'Điểm giữa kỳ (30%)': grade.midtermScore || 0,
+            'Điểm cuối kỳ (60%)': grade.finalScore || 0,
+            'Điểm tổng kết': grade.totalScore || 0,
+            'Trạng thái': grade.totalScore >= 5 ? 'Đạt' : 'Không đạt',
+        }));
+
+        // Tạo workbook
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(excelData);
+
+        // Định dạng cột
+        ws['!cols'] = [
+            { wch: 5 },  // STT
+            { wch: 15 }, // Mã SV
+            { wch: 25 }, // Họ tên
+            { wch: 30 }, // Email
+            { wch: 20 }, // Chuyên cần
+            { wch: 20 }, // Giữa kỳ
+            { wch: 20 }, // Cuối kỳ
+            { wch: 15 }, // Tổng kết
+            { wch: 15 }, // Trạng thái
+        ];
+
+        // Thêm worksheet vào workbook
+        XLSX.utils.book_append_sheet(wb, ws, 'Danh sách điểm');
+
+        // Tạo buffer
+        const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+
+        const fileName = `Bang_diem_${openCourse.course?.courseCode || 'course'}_${Date.now()}.xlsx`;
+
+        return {
+            buffer,
+            fileName,
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         };
     }
 }

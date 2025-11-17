@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const scheduleController = require('../controller/schedule.controller');
-const { asyncHandler } = require('../auth/checkAuth');
+const { asyncHandler, authUser, authAdminOnly } = require('../auth/checkAuth');
 
 // Check conflicts
 router.post('/check-conflicts', asyncHandler(scheduleController.checkConflicts));
@@ -12,7 +12,10 @@ router.post('/bulk', asyncHandler(scheduleController.bulkCreateSchedules));
 // Get schedules by teacher
 router.get('/teacher/:teacherId', asyncHandler(scheduleController.getSchedulesByTeacher));
 
-// Get schedules by student
+// Get schedules by student (authenticated)
+router.get('/my-schedule', authUser, asyncHandler(scheduleController.getMySchedule));
+
+// Get schedules by student (by ID - for admin)
 router.get('/student/:studentId', asyncHandler(scheduleController.getSchedulesByStudent));
 
 // Get schedules by open course
@@ -30,7 +33,7 @@ router.post('/', asyncHandler(scheduleController.createSchedule));
 // Update schedule
 router.put('/:id', asyncHandler(scheduleController.updateSchedule));
 
-// Delete schedule
-router.delete('/:id', asyncHandler(scheduleController.deleteSchedule));
+// Delete schedule (chỉ admin, không phải staff)
+router.delete('/:id', authAdminOnly, asyncHandler(scheduleController.deleteSchedule));
 
 module.exports = router;

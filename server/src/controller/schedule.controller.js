@@ -81,6 +81,15 @@ class ScheduleController {
             metadata: await scheduleService.getSchedulesByStudent(req.params.studentId),
         }).send(res);
     };
+
+    // Get my schedule (authenticated user)
+    getMySchedule = async (req, res, next) => {
+        const { id } = req.user;
+        new OK({
+            message: 'Lấy lịch học của bạn thành công',
+            metadata: await scheduleService.getSchedulesByStudent(id),
+        }).send(res);
+    };
 }
 
 module.exports = new ScheduleController();

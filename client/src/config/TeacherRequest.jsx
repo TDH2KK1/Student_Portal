@@ -26,6 +26,12 @@ export const requestGetAllStudentsOfTeacher = async () => {
     return res.data;
 };
 
+// Get grades by course
+export const requestGetGradesByCourse = async (openCourseId) => {
+    const res = await apiClient.get(`${apiTeacher}/courses/${openCourseId}/grades`);
+    return res.data;
+};
+
 // Update student grade
 export const requestUpdateStudentGrade = async (studentCourseId, gradeData) => {
     const res = await apiClient.put(`${apiTeacher}/grades/${studentCourseId}`, gradeData);
@@ -33,7 +39,8 @@ export const requestUpdateStudentGrade = async (studentCourseId, gradeData) => {
 
 // Bulk update grades
 export const requestBulkUpdateGrades = async (courseId, gradesData) => {
-    const res = await apiClient.put(`${apiTeacher}/courses/${courseId}/grades`, gradesData);
+    const res = await apiClient.put(`${apiTeacher}/courses/${courseId}/grades`, { students: gradesData });
+    return res.data;
 };
 
 // Export grades to Excel
@@ -41,6 +48,7 @@ export const requestExportGrades = async (courseId) => {
     const res = await apiClient.get(`${apiTeacher}/courses/${courseId}/grades/export`, {
         responseType: 'blob',
     });
+    return res.data;
 };
 
 // Import grades from Excel

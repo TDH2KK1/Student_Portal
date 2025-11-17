@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Clock, MapPin, User, BookOpen } from 'lucide-react';
-import { Table, Tag, Spin } from 'antd';
-import { requestGetSchedulesByStudent } from '../../config/ScheduleRequest';
+import { Table, Tag, message } from 'antd';
+import { requestGetMySchedule } from '../../config/ScheduleRequest';
 
 function SchedulePage() {
     const [schedules, setSchedules] = useState([]);
@@ -14,17 +14,13 @@ function SchedulePage() {
     const fetchSchedules = async () => {
         setLoading(true);
         try {
-            // Get student ID from localStorage or context
-            const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
-            const studentId = userInfo.id;
-
-            if (studentId) {
-                const res = await requestGetSchedulesByStudent(studentId);
-                setSchedules(res.metadata || []);
-            }
+            const res = await requestGetMySchedule();
+            console.log('Schedules response:', res);
+            setSchedules(res.metadata || []);
             setLoading(false);
         } catch (error) {
             console.error('Error fetching schedules:', error);
+            message.error('Không thể tải lịch học. Vui lòng thử lại!');
             setLoading(false);
         }
     };

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Plus, Search, CheckCircle, XCircle } from 'lucide-react';
-import { Table, Button, Input, Modal, message, Tag } from 'antd';
+import { BookOpen, Plus, Search, CheckCircle, XCircle, Calendar, Clock, MapPin } from 'lucide-react';
+import { Table, Button, Input, Modal, message, Tag, Tooltip } from 'antd';
 import { requestCreateStudentCourse, requestGetStudentCourses } from '../../config/studentCourse';
 
 function RegisterCoursesPage() {
@@ -19,6 +19,13 @@ function RegisterCoursesPage() {
 
     const columns = [
         {
+            title: 'Mã môn',
+            dataIndex: 'courseCode',
+            key: 'courseCode',
+            width: 120,
+            render: (text) => <span className="font-semibold text-primary">{text}</span>,
+        },
+        {
             title: 'Tên môn học',
             dataIndex: 'courseName',
             key: 'courseName',
@@ -27,13 +34,25 @@ function RegisterCoursesPage() {
         },
         {
             title: 'Tín chỉ',
-            dataIndex: 'semester',
-            key: 'semester',
+            dataIndex: 'credit',
+            key: 'credit',
             width: 80,
             align: 'center',
-            render: (credits) => (
+            render: (credit) => (
                 <Tag color="blue" className="font-semibold">
-                    {credits} TC
+                    {credit} TC
+                </Tag>
+            ),
+        },
+        {
+            title: 'Học kỳ',
+            dataIndex: 'semester',
+            key: 'semester',
+            width: 100,
+            align: 'center',
+            render: (semester) => (
+                <Tag color="purple" className="font-semibold">
+                    HK {semester}
                 </Tag>
             ),
         },
@@ -45,27 +64,94 @@ function RegisterCoursesPage() {
         },
         {
             title: 'Lịch học',
-            dataIndex: 'schedule',
             key: 'schedule',
-            width: 150,
+            width: 200,
+            render: (_, record) => {
+                if (!record.schedules || record.schedules.length === 0) {
+                    return <span className="text-gray-400 italic text-sm">Chưa có lịch</span>;
+                }
+
+                const firstSchedule = record.schedules[0];
+                const hasMore = record.schedules.length > 1;
+
+                return (
+                    <Tooltip
+                        title={
+                            <div className="space-y-1">
+                                {record.schedules.map((schedule, index) => (
+                                    <div key={index} className="text-xs">
+                                        <Calendar size={12} className="inline mr-1" />
+                                        {schedule.dayOfWeek} • {schedule.startTime}-{schedule.endTime}
+                                        <br />
+                                        <MapPin size={12} className="inline mr-1" />
+                                        Phòng {schedule.room}
+                                    </div>
+                                ))}
+                            </div>
+                        }
+                    >
+                        <div className="text-sm">
+                            <div className="flex items-center gap-1">
+                                <Calendar size={14} className="text-gray-500" />
+                                <span className="font-medium">{firstSchedule.dayOfWeek}</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-gray-600">
+                                <Clock size={12} />
+                                <span className="text-xs">
+                                    {firstSchedule.startTime}-{firstSchedule.endTime}
+                                </span>
+                            </div>
+                            {hasMore && (
+                                <span className="text-xs text-blue-600">+{record.schedules.length - 1} buổi</span>
+                            )}
+                        </div>
+                    </Tooltip>
+                );
+            },
         },
         {
             title: 'Số lượng',
-            dataIndex: 'maxStudents',
-            key: 'maxStudents',
-            width: 100,
+            key: 'slots',
+            width: 120,
             align: 'center',
+            render: (_, record) => (
+                <span
+                    className="font-semibold"
+                    style={{
+                        color:
+                            record.availableSlots > 10 ? '#10B981' : record.availableSlots > 0 ? '#F59E0B' : '#EF4444',
+                    }}
+                >
+                    {record.registeredCount}/{record.maxStudents}
+                </span>
+            ),
         },
         {
             title: 'Trạng thái',
             dataIndex: 'statusRegistered',
             key: 'statusRegistered',
             width: 120,
-            render: (status) => (
-                <Tag color={status === 'registered' ? 'green' : 'red'} className="font-semibold">
-                    {status === 'registered' ? 'Đã đăng ký' : 'Chưa đăng ký'}
-                </Tag>
-            ),
+            render: (status, record) => {
+                if (status === 'registered') {
+                    return (
+                        <Tag color="green" className="font-semibold">
+                            Đã đăng ký
+                        </Tag>
+                    );
+                }
+                if (record.availableSlots === 0) {
+                    return (
+                        <Tag color="red" className="font-semibold">
+                            Đã đầy
+                        </Tag>
+                    );
+                }
+                return (
+                    <Tag color="blue" className="font-semibold">
+                        Còn chỗ
+                    </Tag>
+                );
+            },
         },
         {
             title: 'Thao tác',
@@ -74,6 +160,9 @@ function RegisterCoursesPage() {
             fixed: 'right',
             render: (_, record) => {
                 const isSelected = selectedCourses.some((c) => c.id === record.id);
+                const isRegistered = record.statusRegistered === 'registered';
+                const isFull = record.availableSlots === 0;
+
                 return (
                     <Button
                         type={isSelected ? 'default' : 'primary'}
@@ -81,14 +170,14 @@ function RegisterCoursesPage() {
                         danger={isSelected}
                         icon={isSelected ? <XCircle size={14} /> : <Plus size={14} />}
                         onClick={() => handleToggleCourse(record)}
-                        disabled={record.statusRegistered === 'registered' && !isSelected}
+                        disabled={isRegistered || (isFull && !isSelected)}
                         style={
-                            !isSelected && record.statusRegistered !== 'registered'
+                            !isSelected && !isRegistered && !isFull
                                 ? { backgroundColor: '#a11c2d', borderColor: '#a11c2d' }
                                 : {}
                         }
                     >
-                        {isSelected ? 'Hủy' : 'Đăng ký'}
+                        {isSelected ? 'Hủy' : isRegistered ? 'Đã ĐK' : 'Đăng ký'}
                     </Button>
                 );
             },
@@ -120,12 +209,12 @@ function RegisterCoursesPage() {
                     <ul className="list-disc pl-5">
                         {selectedCourses.map((course) => (
                             <li key={course.id}>
-                                {course.courseCode} - {course.courseName} ({course.semester} Tín chỉ)
+                                {course.courseCode} - {course.courseName} ({course.credit} Tín chỉ)
                             </li>
                         ))}
                     </ul>
                     <p className="mt-3 font-semibold">
-                        Tổng tín chỉ: {selectedCourses.reduce((sum, c) => sum + c.semester, 0)} Tín chỉ
+                        Tổng tín chỉ: {selectedCourses.reduce((sum, c) => sum + c.credit, 0)} Tín chỉ
                     </p>
                 </div>
             ),
@@ -135,22 +224,39 @@ function RegisterCoursesPage() {
                 style: { backgroundColor: '#a11c2d', borderColor: '#a11c2d' },
             },
             onOk: async () => {
-                await requestCreateStudentCourse(selectedCourses);
-                message.success('Đăng ký môn học thành công!');
-                fetchStudentOpenCourses();
-                setSelectedCourses([]);
+                try {
+                    const res = await requestCreateStudentCourse(selectedCourses);
+
+                    // Kiểm tra có lỗi không
+                    if (res.metadata.errorCount > 0) {
+                        message.warning(
+                            `Đăng ký thành công ${res.metadata.successCount}/${res.metadata.total} môn. ${res.metadata.errorCount} môn có lỗi.`,
+                        );
+                        // Hiển thị chi tiết lỗi
+                        res.metadata.errors.forEach((err) => {
+                            message.error(`${err.courseName}: ${err.error}`);
+                        });
+                    } else {
+                        message.success(`Đăng ký thành công ${res.metadata.successCount} môn học!`);
+                    }
+
+                    fetchStudentOpenCourses();
+                    setSelectedCourses([]);
+                } catch (error) {
+                    message.error('Đăng ký môn học thất bại: ' + error.message);
+                }
             },
         });
     };
 
     const filteredCourses = studentOpenCourses.filter(
         (course) =>
-            course.courseId.toLowerCase().includes(searchText.toLowerCase()) ||
-            course.courseName.toLowerCase().includes(searchText.toLowerCase()) ||
-            course.teacherName.toLowerCase().includes(searchText.toLowerCase()),
+            course.courseCode?.toLowerCase().includes(searchText.toLowerCase()) ||
+            course.courseName?.toLowerCase().includes(searchText.toLowerCase()) ||
+            course.teacherName?.toLowerCase().includes(searchText.toLowerCase()),
     );
 
-    const totalCredits = selectedCourses.reduce((sum, course) => sum + course.semester, 0);
+    const totalCredits = selectedCourses.reduce((sum, course) => sum + course.credit, 0);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -178,7 +284,11 @@ function RegisterCoursesPage() {
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
                     <p className="text-gray-600 text-sm mb-1">Môn còn chỗ</p>
                     <p className="text-3xl font-bold text-green-600">
-                        {studentOpenCourses.filter((c) => c.statusRegistered === 'active').length}
+                        {
+                            studentOpenCourses.filter(
+                                (c) => c.availableSlots > 0 && c.statusRegistered !== 'registered',
+                            ).length
+                        }
                     </p>
                 </div>
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">

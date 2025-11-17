@@ -3,8 +3,9 @@ import { useState, useEffect, useMemo } from 'react';
 import { Button, message } from 'antd';
 import {
     requestGetCourseOfTeacher,
-    // requestGetGradesByCourse,
+    requestGetGradesByCourse,
     requestBulkUpdateGrades,
+    requestExportGrades,
 } from '../../config/TeacherRequest';
 
 function GradesPage() {
@@ -120,8 +121,36 @@ function GradesPage() {
         }
     };
 
-    const handleExport = () => {
-        message.success('Đang xuất file Excel...');
+    const handleExport = async () => {
+        if (!selectedCourse) {
+            message.warning('Vui lòng chọn học phần');
+            return;
+        }
+
+        try {
+            message.loading('Đang xuất file Excel...');
+            const response = await requestExportGrades(selectedCourse);
+
+            // Tạo blob từ response
+            const blob = new Blob([response], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            });
+
+            // Tạo link download
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Bang_diem_${Date.now()}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+
+            message.success('Xuất file Excel thành công!');
+        } catch (error) {
+            message.error('Lỗi khi xuất file Excel');
+            console.error(error);
+        }
     };
 
     const handleImport = () => {
@@ -233,7 +262,7 @@ function GradesPage() {
                     <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full">
-                                <thead className="bg-gradient-to-r from-primary to-secondary text-white">
+                                <thead className="bg-gradient-to-r from-primary to-secondary ">
                                     <tr>
                                         <th className="px-6 py-4 text-left font-semibold">STT</th>
                                         <th className="px-6 py-4 text-left font-semibold">Mã SV</th>

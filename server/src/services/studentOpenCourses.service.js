@@ -4,44 +4,176 @@ const userModel = require('../models/users.model');
 const courseModel = require('../models/courses.model');
 const majorModel = require('../models/majors.model');
 const departmentModel = require('../models/departments.model');
+const scheduleModel = require('../models/schedule.model');
 const { BadRequestError, NotFoundError, ForbiddenError } = require('../core/error.response');
 
 class StudentOpenCoursesService {
     async createStudentOpenCourse(studentId, data) {
         const createdList = [];
+        const errors = [];
+
         for (const item of data) {
-            // item.courseId ở đây thực ra là openCourseId (từ UI gửi lên)
-            const studentOpenCourse = await studentOpenCoursesModel.create({
-                studentId,
-                openCourseId: item.courseId, // Giữ nguyên vì UI đang gửi openCourseId qua field courseId
-                status: 'registered',
-                score: null,
-            });
-            createdList.push(studentOpenCourse);
+            try {
+                // Kiểm tra openCourse có tồn tại không
+                const openCourse = await openCourseModel.findByPk(item.id);
+                if (!openCourse) {
+                    errors.push({
+                        courseId: item.id,
+                        error: 'Không tìm thấy học phần mở',
+                    });
+                    continue;
+                }
+
+                // Kiểm tra xem sinh viên đã đăng ký môn này chưa
+                const existingRegistration = await studentOpenCoursesModel.findOne({
+                    where: {
+                        studentId,
+                        openCourseId: item.id,
+                    },
+                });
+
+                if (existingRegistration) {
+                    errors.push({
+                        courseId: item.id,
+                        courseName: item.courseName,
+                        error: 'Bạn đã đăng ký môn học này rồi',
+                    });
+                    continue;
+                }
+
+                // Kiểm tra số lượng sinh viên đã đăng ký
+                const registeredCount = await studentOpenCoursesModel.count({
+                    where: { openCourseId: item.id },
+                });
+
+                if (registeredCount >= openCourse.maxStudents) {
+                    errors.push({
+                        courseId: item.id,
+                        courseName: item.courseName,
+                        error: 'Lớp học đã đầy',
+                    });
+                    continue;
+                }
+
+                // Kiểm tra openCourse có active không
+                if (openCourse.status !== 'active') {
+                    errors.push({
+                        courseId: item.id,
+                        courseName: item.courseName,
+                        error: 'Học phần không còn mở đăng ký',
+                    });
+                    continue;
+                }
+
+                // Tạo đăng ký mới
+                const studentOpenCourse = await studentOpenCoursesModel.create({
+                    studentId,
+                    openCourseId: item.id,
+                    status: 'registered',
+                    attendanceScore: null,
+                    midtermScore: null,
+                    finalScore: null,
+                    totalScore: null,
+                });
+
+                createdList.push({
+                    id: studentOpenCourse.id,
+                    courseName: item.courseName,
+                    courseCode: item.courseCode,
+                });
+            } catch (error) {
+                errors.push({
+                    courseId: item.id,
+                    courseName: item.courseName,
+                    error: error.message,
+                });
+            }
         }
 
-        return createdList;
+        return {
+            success: createdList,
+            errors: errors,
+            total: data.length,
+            successCount: createdList.length,
+            errorCount: errors.length,
+        };
     }
 
     async getStudentOpenCourses(studentId) {
         const findUser = await userModel.findOne({ where: { id: studentId } });
+        if (!findUser) {
+            throw new NotFoundError('Không tìm thấy sinh viên');
+        }
+
         const openCourses = await openCourseModel.findAll({
-            where: { departmentId: findUser.departmentId, majorId: findUser.majorId },
+            where: {
+                departmentId: findUser.departmentId,
+                majorId: findUser.majorId,
+                status: 'active',
+            },
         });
+
         const data = await Promise.all(
             openCourses.map(async (openCourse) => {
-                // Sửa: Tìm theo openCourse.id chứ không phải openCourse.courseId
+                // Tìm xem sinh viên đã đăng ký môn này chưa
                 const studentOpenCourse = await studentOpenCoursesModel.findOne({
                     where: { studentId, openCourseId: openCourse.id },
                 });
+
+                // Lấy thông tin course
                 const course = await courseModel.findOne({ where: { id: openCourse.courseId } });
+
+                // Lấy thông tin teacher
                 const teacher = await userModel.findOne({ where: { id: openCourse.teacherId } });
 
+                // Đếm số sinh viên đã đăng ký
+                const registeredCount = await studentOpenCoursesModel.count({
+                    where: { openCourseId: openCourse.id },
+                });
+
+                // Lấy lịch học của môn này
+                const schedules = await scheduleModel.findAll({
+                    where: {
+                        openCourseId: openCourse.id,
+                        status: 'active',
+                    },
+                    order: [
+                        ['dayOfWeek', 'ASC'],
+                        ['startTime', 'ASC'],
+                    ],
+                });
+
+                // Format lịch học thành string dễ đọc
+                const scheduleText =
+                    schedules.length > 0
+                        ? schedules.map((s) => `${s.dayOfWeek} (${s.startTime}-${s.endTime}) - ${s.room}`).join('; ')
+                        : 'Chưa có lịch';
+
                 return {
-                    ...openCourse.dataValues,
+                    id: openCourse.id,
+                    courseId: course.id, // ID của course gốc
+                    courseCode: course.courseCode,
                     courseName: course.courseName,
-                    teacherName: teacher.fullName,
-                    statusRegistered: studentOpenCourse?.status || 'active',
+                    credit: course.credit, // Tín chỉ
+                    semester: openCourse.semester, // Học kỳ mở môn
+                    teacherId: openCourse.teacherId,
+                    teacherName: teacher?.fullName || 'N/A',
+                    maxStudents: openCourse.maxStudents,
+                    registeredCount: registeredCount,
+                    availableSlots: openCourse.maxStudents - registeredCount,
+                    startDate: openCourse.startDate,
+                    endDate: openCourse.endDate,
+                    status: openCourse.status,
+                    statusRegistered: studentOpenCourse?.status || 'not_registered',
+                    studentOpenCourseId: studentOpenCourse?.id || null,
+                    schedules: schedules.map((s) => ({
+                        id: s.id,
+                        dayOfWeek: s.dayOfWeek,
+                        startTime: s.startTime,
+                        endTime: s.endTime,
+                        room: s.room,
+                    })),
+                    scheduleText: scheduleText, // Lịch học dạng text
                 };
             }),
         );

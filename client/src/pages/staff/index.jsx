@@ -1,13 +1,5 @@
-export { default as AdminLayout } from './AdminLayout';
-export { default as HomePage } from './HomePage';
+export { default as StaffLayout } from './StaffLayout';
 export { default as Sidebar } from './Sidebar';
-export { default as FacultiesPage } from './FacultiesPage';
 export { default as ClassesPage } from './ClassesPage';
-export { default as UsersPage } from './UsersPage';
-export { default as DepartmentsPage } from './DepartmentsPage';
-export { default as MajorsPage } from './MajorsPage';
-export { default as CoursesPage } from './CoursesPage';
-export { default as StudentsPage } from './StudentsPage';
-export { default as TeachersPage } from './TeachersPage';
-export { default as OpenCoursesPage } from './OpenCoursesPage';
 export { default as SchedulePage } from './SchedulePage';
+export { default as StudentsPage } from './StudentsPage';

@@ -10,6 +10,7 @@ const {
     OpenCourse,
     StudentOpenCourses,
     ClassSchedules,
+    Role,
 } = require('../models/associations');
 
 const syncForce = async () => {
@@ -44,6 +45,9 @@ const syncForce = async () => {
 
         await apiKeyModel.sync({});
         console.log('✅ ApiKey synced');
+
+        await Role.sync({ alter: true });
+        console.log('✅ Role synced');
 
         console.log('\n✅ Tất cả các bảng đã được đồng bộ thành công với !');
         console.log('📝 Lưu ý: Tất cả dữ liệu cũ đã bị xóa.');

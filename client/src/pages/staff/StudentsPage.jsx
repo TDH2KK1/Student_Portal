@@ -2,7 +2,11 @@ import { useState, useEffect } from 'react';
 import { Users as UsersIcon, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
 import { Table, Button, Input, Modal, Form, Select, message, DatePicker } from 'antd';
 import dayjs from 'dayjs';
-import { requestCreateUser, requestGetAllUserAdmin, requestUpdateStudent } from '../../config/UserRequest';
+import {
+    requestGetStaffStudents,
+    requestCreateStaffStudent,
+    requestUpdateStaffStudent,
+} from '../../config/StaffRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import { requestGetMajors } from '../../config/MajorsRequest';
 import { requestGetAllRoles } from '../../config/RoleRequest';
@@ -17,6 +21,7 @@ function StudentsPage() {
     const [filteredMajors, setFilteredMajors] = useState([]);
     const [loading, setLoading] = useState(false);
     const [roles, setRoles] = useState([]);
+    const [userRole, setUserRole] = useState('');
     const [form] = Form.useForm();
 
     useEffect(() => {
@@ -24,6 +29,10 @@ function StudentsPage() {
         fetchDepartments();
         fetchMajors();
         fetchRoles();
+
+        // Get user role from localStorage
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+        setUserRole(userInfo.roleName || '');
     }, []);
 
     const fetchRoles = async () => {
@@ -38,10 +47,8 @@ function StudentsPage() {
     const fetchStudents = async () => {
         setLoading(true);
         try {
-            const res = await requestGetAllUserAdmin();
-            // Filter only students (role === 'user')
-            const studentData = res.metadata.filter((user) => user.roleName === 'student');
-            setStudents(studentData);
+            const res = await requestGetStaffStudents();
+            setStudents(res.metadata);
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách sinh viên');
@@ -158,12 +165,7 @@ function StudentsPage() {
                     >
                         <Edit2 size={16} className="text-blue-500" />
                     </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
+                    {/* Chỉ hiển thị nút xóa nếu không phải staff */}
                 </div>
             ),
         },
@@ -237,10 +239,10 @@ function StudentsPage() {
                     };
 
                     if (editingStudent) {
-                        await requestUpdateStudent(editingStudent.id, formattedValues);
+                        await requestUpdateStaffStudent(editingStudent.id, formattedValues);
                         message.success('Cập nhật sinh viên thành công!');
                     } else {
-                        await requestCreateUser(formattedValues);
+                        await requestCreateStaffStudent(formattedValues);
                         message.success('Thêm sinh viên thành công!');
                     }
 

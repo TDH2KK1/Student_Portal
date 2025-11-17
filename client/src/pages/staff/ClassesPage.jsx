@@ -3,7 +3,7 @@ import { GraduationCap, Plus, Search, Edit2, Trash2, Users } from 'lucide-react'
 import { Table, Button, Input, Modal, Form, Select, message } from 'antd';
 import { requestGetTeacher } from '../../config/UserRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
-import { requestCreateClass, requestGetClasses } from '../../config/ClassRequest';
+import { requestGetStaffClasses, requestCreateStaffClass, requestUpdateStaffClass } from '../../config/StaffRequest';
 
 function ClassesPage() {
     const [searchText, setSearchText] = useState('');
@@ -13,18 +13,23 @@ function ClassesPage() {
     const [departments, setDepartments] = useState([]);
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [userRole, setUserRole] = useState('');
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchClasses();
         fetchDepartments();
         fetchTeachers();
+
+        // Get user role from localStorage
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+        setUserRole(userInfo.roleName || '');
     }, []);
 
     const fetchClasses = async () => {
         setLoading(true);
         try {
-            const res = await requestGetClasses();
+            const res = await requestGetStaffClasses();
             setClasses(res.metadata);
             setLoading(false);
         } catch (error) {
@@ -106,12 +111,7 @@ function ClassesPage() {
                     >
                         <Edit2 size={16} className="text-blue-500" />
                     </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
+                    {/* Chỉ hiển thị nút xóa nếu không phải staff */}
                 </div>
             ),
         },
@@ -162,11 +162,10 @@ function ClassesPage() {
             .then(async (values) => {
                 try {
                     if (editingClass) {
-                        // TODO: Call update API
-                        // await updateClass(editingClass.id, values);
+                        await requestUpdateStaffClass(editingClass.id, values);
                         message.success('Cập nhật lớp thành công!');
                     } else {
-                        await requestCreateClass(values);
+                        await requestCreateStaffClass(values);
                         message.success('Thêm lớp thành công!');
                     }
 
@@ -175,7 +174,9 @@ function ClassesPage() {
                     setEditingClass(null);
                     fetchClasses();
                 } catch (error) {
-                    message.error(editingClass ? 'Lỗi khi cập nhật lớp' : 'Lỗi khi thêm lớp');
+                    message.error(
+                        error.response?.data?.message || (editingClass ? 'Lỗi khi cập nhật lớp' : 'Lỗi khi thêm lớp'),
+                    );
                 }
             })
             .catch((error) => {

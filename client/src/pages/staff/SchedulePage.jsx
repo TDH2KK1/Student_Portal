@@ -3,14 +3,12 @@ import { Calendar as CalendarIcon, Clock, Plus, Search, Edit2, Trash2, MapPin, U
 import { Table, Button, Input, Modal, Form, Select, TimePicker, DatePicker, message, Tag, Tabs } from 'antd';
 import dayjs from 'dayjs';
 import {
-    requestGetSchedules,
-    requestCreateSchedule,
-    requestUpdateSchedule,
-    requestDeleteSchedule,
-} from '../../config/ScheduleRequest';
+    requestGetStaffSchedules,
+    requestCreateStaffSchedule,
+    requestUpdateStaffSchedule,
+} from '../../config/StaffRequest';
 import { requestGetOpenCourses } from '../../config/OpenCourse';
 import { requestGetTeacher } from '../../config/UserRequest';
-import { requestGetCourses } from '../../config/CoursesRequest';
 
 const { RangePicker } = DatePicker;
 const { TabPane } = Tabs;
@@ -26,18 +24,23 @@ function SchedulePage() {
     const [selectedDayOfWeek, setSelectedDayOfWeek] = useState('all');
     const [selectedStatus, setSelectedStatus] = useState('all');
     const [viewMode, setViewMode] = useState('table'); // 'table' or 'calendar'
+    const [userRole, setUserRole] = useState('');
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchSchedules();
         fetchOpenCourses();
         fetchTeachers();
+
+        // Get user role from localStorage
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
+        setUserRole(userInfo.roleName || '');
     }, []);
 
     const fetchSchedules = async () => {
         setLoading(true);
         try {
-            const res = await requestGetSchedules();
+            const res = await requestGetStaffSchedules();
 
             setSchedules(res.metadata || []);
         } catch (error) {
@@ -202,12 +205,7 @@ function SchedulePage() {
                     >
                         <Edit2 size={16} className="text-blue-500" />
                     </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
+                    {/* Chỉ hiển thị nút xóa nếu không phải staff */}
                 </div>
             ),
         },
@@ -271,10 +269,10 @@ function SchedulePage() {
                     };
 
                     if (editingSchedule) {
-                        await requestUpdateSchedule(editingSchedule.id, formattedValues);
+                        await requestUpdateStaffSchedule(editingSchedule.id, formattedValues);
                         message.success('Cập nhật lịch học thành công!');
                     } else {
-                        await requestCreateSchedule(formattedValues);
+                        await requestCreateStaffSchedule(formattedValues);
                         message.success('Thêm lịch học thành công!');
                     }
 
