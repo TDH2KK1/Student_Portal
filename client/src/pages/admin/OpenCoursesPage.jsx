@@ -3,7 +3,12 @@ import { BookOpen, Plus, Search, Edit2, Trash2, Users, Calendar } from 'lucide-r
 import { Table, Button, Input, Modal, Form, Select, InputNumber, DatePicker, message, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { requestGetTeacher } from '../../config/UserRequest';
-import { requestCreateOpenCourse, requestGetOpenCourses } from '../../config/OpenCourse';
+import {
+    requestCreateOpenCourse,
+    requestDeleteOpenCourse,
+    requestGetOpenCourses,
+    requestUpdateOpenCourse,
+} from '../../config/OpenCourse';
 import { requestGetCourses } from '../../config/CoursesRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import { requestGetMajors } from '../../config/MajorsRequest';
@@ -256,7 +261,7 @@ function OpenCoursesPage() {
             onOk: async () => {
                 try {
                     // TODO: Call delete API
-                    // await deleteOpenCourse(record.id);
+                    await requestDeleteOpenCourse(record.id);
 
                     message.success('Xóa học phần thành công!');
                     fetchOpenCourses();
@@ -286,7 +291,7 @@ function OpenCoursesPage() {
 
                     if (editingCourse) {
                         // TODO: Call update API
-                        // await updateOpenCourse(editingCourse.id, formattedValues);
+                        await requestUpdateOpenCourse(editingCourse.id, formattedValues);
                         message.success('Cập nhật học phần thành công!');
                     } else {
                         await requestCreateOpenCourse(formattedValues);

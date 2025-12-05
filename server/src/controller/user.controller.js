@@ -159,6 +159,33 @@ class UserController {
         );
         new OK({ message: 'success', metadata: data }).send(res);
     }
+
+    async deleteUser(req, res) {
+        const { id } = req.params;
+        const data = await UserService.deleteUser(id);
+        new OK({ message: 'success', metadata: data }).send(res);
+    }
+
+    async updateTeacher(req, res) {
+        const { id } = req.params;
+
+        const { fullName, email, password, role, birthDay, phone, address, startDate, endDate, departmentId, majorId } =
+            req.body;
+        const data = await UserService.updateTeacher(id, {
+            fullName,
+            email,
+            password,
+            role,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+            departmentId,
+            majorId,
+        });
+        new OK({ message: 'success', metadata: data }).send(res);
+    }
 }
 
 module.exports = new UserController();

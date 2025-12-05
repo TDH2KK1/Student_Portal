@@ -41,6 +41,28 @@ class OpenCourseService {
 
         return data;
     }
+
+    async updateOpenCourse(id, courseId, teacherId, semester, maxStudents, startDate, endDate, departmentId, majorId) {
+        const openCourse = await openCourseModel.update(
+            {
+                courseId,
+                teacherId,
+                semester,
+                maxStudents,
+                startDate,
+                endDate,
+                departmentId,
+                majorId,
+            },
+            { where: { id } },
+        );
+        return openCourse;
+    }
+
+    async deleteOpenCourse(id) {
+        const openCourse = await openCourseModel.destroy({ where: { id } });
+        return openCourse;
+    }
 }
 
 module.exports = new OpenCourseService();

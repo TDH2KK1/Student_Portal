@@ -26,6 +26,35 @@ class OpenCourseController {
             metadata: openCourses,
         }).send(res);
     }
+
+    async updateOpenCourse(req, res) {
+        const { id } = req.params;
+        const { courseId, teacherId, semester, maxStudents, startDate, endDate, departmentId, majorId } = req.body;
+        const openCourse = await OpenCourseService.updateOpenCourse(
+            id,
+            courseId,
+            teacherId,
+            semester,
+            maxStudents,
+            startDate,
+            endDate,
+            departmentId,
+            majorId,
+        );
+        new OK({
+            message: 'Cập nhật môn học mở thành công',
+            metadata: openCourse,
+        }).send(res);
+    }
+
+    async deleteOpenCourse(req, res) {
+        const { id } = req.params;
+        const openCourse = await OpenCourseService.deleteOpenCourse(id);
+        new OK({
+            message: 'Xóa môn học mở thành công',
+            metadata: openCourse,
+        }).send(res);
+    }
 }
 
 module.exports = new OpenCourseController();

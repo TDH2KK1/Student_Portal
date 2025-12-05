@@ -35,6 +35,24 @@ class ClassService {
 
         return classesWithTeacherAndDepartment;
     }
+
+    async updateClass(id, classCode, className, facultyId, teacherId) {
+        const classData = await classModel.update(
+            {
+                classCode,
+                className,
+                facultyId,
+                teacherId,
+            },
+            { where: { id } },
+        );
+        return classData;
+    }
+
+    async deleteClass(id) {
+        const classData = await classModel.destroy({ where: { id } });
+        return classData;
+    }
 }
 
 module.exports = new ClassService();

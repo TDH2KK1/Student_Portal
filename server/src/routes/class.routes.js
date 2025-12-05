@@ -7,5 +7,7 @@ const classController = require('../controller/class.controller');
 
 router.post('/create', authAdmin, asyncHandler(classController.createClass));
 router.get('/list', authAdmin, asyncHandler(classController.getClasses));
+router.put('/update/:id', authAdmin, asyncHandler(classController.updateClass));
+router.delete('/delete/:id', authAdmin, asyncHandler(classController.deleteClass));
 
 module.exports = router;

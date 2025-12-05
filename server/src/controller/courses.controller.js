@@ -26,6 +26,34 @@ class CoursesController {
             metadata: courses,
         }).send(res);
     }
+
+    async updateCourse(req, res) {
+        const { id } = req.params;
+        const { courseCode, courseName, description, departmentId, majorId, credit, semester } = req.body;
+        const course = await CoursesService.updateCourse(
+            id,
+            courseCode,
+            courseName,
+            description,
+            departmentId,
+            majorId,
+            credit,
+            semester,
+        );
+        new OK({
+            message: 'Cập nhật khóa học thành công',
+            metadata: course,
+        }).send(res);
+    }
+
+    async deleteCourse(req, res) {
+        const { id } = req.params;
+        const course = await CoursesService.deleteCourse(id);
+        new OK({
+            message: 'Xóa khóa học thành công',
+            metadata: course,
+        }).send(res);
+    }
 }
 
 module.exports = new CoursesController();

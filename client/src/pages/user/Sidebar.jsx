@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, User, BookOpen, Award, Calendar, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { requestLogout } from '../../config/UserRequest';
 
 function Sidebar() {
     const [collapsed, setCollapsed] = useState(false);
 
     const menuItems = [
-        {
-            title: 'Trang chủ',
-            icon: LayoutDashboard,
-            path: '/user',
-        },
+        // {
+        //     title: 'Trang chủ',
+        //     icon: LayoutDashboard,
+        //     path: '/user',
+        // },
         {
             title: 'Thông tin cá nhân',
             icon: User,
@@ -32,6 +33,21 @@ function Sidebar() {
             path: '/user/grades',
         },
     ];
+
+    const navigate = useNavigate();
+
+    const handleLogout = async () => {
+        try {
+            await requestLogout();
+            message.success('Đăng xuất thành công');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+            navigate('/login');
+        } catch (error) {
+            message.error('Đăng xuất thất bại');
+        }
+    };
 
     return (
         <div
@@ -106,9 +122,7 @@ function Sidebar() {
             <div className="absolute bottom-6 left-0 right-0 px-3">
                 <button
                     className="flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 w-full text-white text-opacity-80 hover:bg-white hover:bg-opacity-10"
-                    onClick={() => {
-                        console.log('Logout');
-                    }}
+                    onClick={handleLogout}
                 >
                     <LogOut size={20} strokeWidth={2} />
                     {!collapsed && <span className="font-medium text-sm">Đăng xuất</span>}

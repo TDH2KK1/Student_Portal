@@ -21,10 +21,12 @@ function LoginPage() {
 
             if (res.metadata.role === 'admin') {
                 navigate('/admin');
-            } else if (res.metadata.role === 'user') {
-                navigate('/user');
+            } else if (res.metadata.role === 'student') {
+                navigate('/user/profile');
             } else if (res.metadata.role === 'teacher') {
                 navigate('/teacher');
+            } else if (res.metadata.role === 'staff') {
+                navigate('/staff');
             }
         } catch (error) {
             toast.error(error.response.data.message);

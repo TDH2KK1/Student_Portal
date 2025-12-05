@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Users as UsersIcon, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
 import { Table, Button, Input, Modal, Form, Select, message, Tag, DatePicker } from 'antd';
 import dayjs from 'dayjs';
-import { requestCreateUser, requestGetAllUserAdmin } from '../../config/UserRequest';
+import { requestCreateUser, requestDeleteUser, requestGetAllUserAdmin } from '../../config/UserRequest';
 import { requestGetAllRoles } from '../../config/RoleRequest';
 
 function UsersPage() {
@@ -183,11 +183,9 @@ function UsersPage() {
             },
             onOk: async () => {
                 try {
-                    // TODO: Call delete API
-                    // await deleteUser(record.id);
-
+                    await requestDeleteUser(record.id);
                     message.success('Xóa người dùng thành công!');
-                    fetchUsers();
+                    // fetchUsers();
                 } catch (error) {
                     message.error('Lỗi khi xóa người dùng');
                 }

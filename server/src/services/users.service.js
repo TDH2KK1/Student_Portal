@@ -59,10 +59,18 @@ class UserService {
 
     async authUser(id) {
         const findUser = await modelUser.findOne({ where: { id } });
+        const findDepartmentId = await modelDepartment.findOne({ where: { id: findUser.departmentId } });
+        const findMajorId = await modelMajor.findOne({ where: { id: findUser.majorId } });
+
+        const data = {
+            ...findUser.dataValues,
+            departmentName: findDepartmentId?.departmentName || null,
+            majorName: findMajorId?.majorName || null,
+        };
         if (!findUser) {
             throw new BadRequestError('User không tồn tại');
         }
-        const userString = JSON.stringify(findUser);
+        const userString = JSON.stringify(data);
         const auth = CryptoJS.AES.encrypt(userString, process.env.SECRET_CRYPTO).toString();
         return auth;
     }
@@ -128,15 +136,6 @@ class UserService {
         return data;
     }
 
-    async deleteUser(id) {
-        const user = await modelUser.findOne({ _id: id });
-        if (!user) {
-            throw new BadRequestError('Tài khoản không tồn tại');
-        }
-        await user.deleteOne();
-        return user;
-    }
-
     async updateStudent(
         id,
         fullName,
@@ -166,6 +165,35 @@ class UserService {
         user.endDate = endDate;
         user.departmentId = departmentId;
         user.majorId = majorId;
+        await user.save();
+        return user;
+    }
+
+    async deleteUser(userId) {
+        const user = await modelUser.findOne({ where: { id: userId } });
+        if (!user) {
+            throw new BadRequestError('Tài khoản không tồn tại');
+        }
+        await user.destroy();
+        return user;
+    }
+
+    async updateTeacher(id, data) {
+        const user = await modelUser.findOne({ where: { id } });
+        if (!user) {
+            throw new BadRequestError('Tài khoản không tồn tại');
+        }
+        user.fullName = data.fullName;
+        user.email = data.email;
+        user.password = data.password;
+        user.role = data.role;
+        user.birthDay = data.birthDay;
+        user.phone = data.phone;
+        user.address = data.address;
+        user.startDate = data.startDate;
+        user.endDate = data.endDate;
+        user.departmentId = data.departmentId;
+        user.majorId = data.majorId;
         await user.save();
         return user;
     }

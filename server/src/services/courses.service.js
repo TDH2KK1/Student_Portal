@@ -43,6 +43,27 @@ class CoursesService {
 
         return filteredCourses;
     }
+
+    async updateCourse(id, courseCode, courseName, description, departmentId, majorId, credit, semester) {
+        const course = await courseModel.update(
+            {
+                courseCode,
+                courseName,
+                description,
+                departmentId,
+                majorId,
+                credit,
+                semester,
+            },
+            { where: { id } },
+        );
+        return course;
+    }
+
+    async deleteCourse(id) {
+        const course = await courseModel.destroy({ where: { id } });
+        return course;
+    }
 }
 
 module.exports = new CoursesService();

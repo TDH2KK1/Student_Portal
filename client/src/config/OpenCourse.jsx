@@ -12,3 +12,13 @@ export const requestGetOpenCourses = async () => {
     const res = await apiClient.get(`${apiOpenCourse}/list`);
     return res.data;
 };
+
+export const requestUpdateOpenCourse = async (id, data) => {
+    const res = await apiClient.put(`${apiOpenCourse}/update/${id}`, data);
+    return res.data;
+};
+
+export const requestDeleteOpenCourse = async (id) => {
+    const res = await apiClient.delete(`${apiOpenCourse}/delete/${id}`);
+    return res.data;
+};

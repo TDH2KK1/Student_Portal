@@ -17,6 +17,25 @@ class ClassController {
             metadata: classes,
         }).send(res);
     }
+
+    async updateClass(req, res) {
+        const { id } = req.params;
+        const { classCode, className, facultyId, teacherId } = req.body;
+        const classData = await ClassService.updateClass(id, classCode, className, facultyId, teacherId);
+        new OK({
+            message: 'Cập nhật lớp thành công',
+            metadata: classData,
+        }).send(res);
+    }
+
+    async deleteClass(req, res) {
+        const { id } = req.params;
+        const classData = await ClassService.deleteClass(id);
+        new OK({
+            message: 'Xóa lớp thành công',
+            metadata: classData,
+        }).send(res);
+    }
 }
 
 module.exports = new ClassController();

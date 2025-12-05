@@ -53,7 +53,7 @@ function Header() {
                         {/* Login Button */}
                         <Link to="/login">
                             <button
-                                className="px-4 py-2 border border-white rounded text-white hover:bg-white transition-all duration-200 relative"
+                                className="px-4 py-2 border border-white rounded text-white hover:bg-white transition-all duration-200 relative cursor-pointer"
                                 style={{
                                     backgroundColor: '#a11c2d',
                                     boxShadow:

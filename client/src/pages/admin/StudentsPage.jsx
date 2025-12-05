@@ -2,7 +2,12 @@ import { useState, useEffect } from 'react';
 import { Users as UsersIcon, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
 import { Table, Button, Input, Modal, Form, Select, message, DatePicker } from 'antd';
 import dayjs from 'dayjs';
-import { requestCreateUser, requestGetAllUserAdmin, requestUpdateStudent } from '../../config/UserRequest';
+import {
+    requestCreateUser,
+    requestDeleteUser,
+    requestGetAllUserAdmin,
+    requestUpdateStudent,
+} from '../../config/UserRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import { requestGetMajors } from '../../config/MajorsRequest';
 import { requestGetAllRoles } from '../../config/RoleRequest';
@@ -203,7 +208,8 @@ function StudentsPage() {
             onOk: async () => {
                 try {
                     // TODO: Call delete API
-                    // await deleteUser(record.id);
+
+                    await requestDeleteUser(record.id);
 
                     message.success('Xóa sinh viên thành công!');
                     fetchStudents();

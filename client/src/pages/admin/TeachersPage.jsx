@@ -2,7 +2,12 @@ import { useState, useEffect } from 'react';
 import { UserCheck, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
 import { Table, Button, Input, Modal, Form, message, DatePicker } from 'antd';
 import dayjs from 'dayjs';
-import { requestCreateUser, requestGetAllUserAdmin } from '../../config/UserRequest';
+import {
+    requestCreateUser,
+    requestDeleteUser,
+    requestGetAllUserAdmin,
+    requestUpdateTeacher,
+} from '../../config/UserRequest';
 import { requestGetAllRoles } from '../../config/RoleRequest';
 
 function TeachersPage() {
@@ -147,7 +152,7 @@ function TeachersPage() {
                 try {
                     // TODO: Call delete API
                     // await deleteUser(record.id);
-
+                    await requestDeleteUser(record.id);
                     message.success('Xóa giảng viên thành công!');
                     fetchTeachers();
                 } catch (error) {
@@ -177,6 +182,7 @@ function TeachersPage() {
                     if (editingTeacher) {
                         // TODO: Call update API
                         // await updateUser(editingTeacher.id, formattedValues);
+                        await requestUpdateTeacher(editingTeacher.id, formattedValues);
                         message.success('Cập nhật giảng viên thành công!');
                     } else {
                         await requestCreateUser(formattedValues);

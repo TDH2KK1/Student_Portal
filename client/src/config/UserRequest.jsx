@@ -37,3 +37,18 @@ export const requestUpdateStudent = async (id, data) => {
     const res = await request.put(`${apiUser}/admin/students/${id}`, data);
     return res.data;
 };
+
+export const requestLogout = async () => {
+    const res = await apiClient.post(`${apiUser}/logout`);
+    return res.data;
+};
+
+export const requestDeleteUser = async (id) => {
+    const res = await apiClient.delete(`${apiUser}/delete-user/${id}`);
+    return res.data;
+};
+
+export const requestUpdateTeacher = async (id, data) => {
+    const res = await request.put(`${apiUser}/update-teacher/${id}`, data);
+    return res.data;
+};

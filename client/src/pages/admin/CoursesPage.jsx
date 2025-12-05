@@ -4,7 +4,12 @@ import { Table, Button, Input, Modal, Form, Select, InputNumber, message, Tag } 
 
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import { requestGetMajors } from '../../config/MajorsRequest';
-import { requestGetCourses, requestCreateCourse } from '../../config/CoursesRequest';
+import {
+    requestGetCourses,
+    requestCreateCourse,
+    requestUpdateCourse,
+    requestDeleteCourse,
+} from '../../config/CoursesRequest';
 
 function CoursesPage() {
     const [searchText, setSearchText] = useState('');
@@ -177,7 +182,7 @@ function CoursesPage() {
             onOk: async () => {
                 try {
                     // TODO: Call delete API
-                    // await deleteCourse(record.id);
+                    await requestDeleteCourse(record.id);
 
                     message.success('Xóa môn học thành công!');
                     fetchCourses();
@@ -201,7 +206,7 @@ function CoursesPage() {
                 try {
                     if (editingCourse) {
                         // TODO: Call update API
-                        // await updateCourse(editingCourse.id, values);
+                        await requestUpdateCourse(editingCourse.id, values);
                         message.success('Cập nhật môn học thành công!');
                     } else {
                         await requestCreateCourse(values);

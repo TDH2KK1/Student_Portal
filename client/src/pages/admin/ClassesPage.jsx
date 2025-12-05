@@ -3,7 +3,12 @@ import { GraduationCap, Plus, Search, Edit2, Trash2, Users } from 'lucide-react'
 import { Table, Button, Input, Modal, Form, Select, message } from 'antd';
 import { requestGetTeacher } from '../../config/UserRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
-import { requestCreateClass, requestGetClasses } from '../../config/ClassRequest';
+import {
+    requestCreateClass,
+    requestDeleteClass,
+    requestGetClasses,
+    requestUpdateClass,
+} from '../../config/ClassRequest';
 
 function ClassesPage() {
     const [searchText, setSearchText] = useState('');
@@ -140,7 +145,7 @@ function ClassesPage() {
             onOk: async () => {
                 try {
                     // TODO: Call delete API
-                    // await deleteClass(record.id);
+                    await requestDeleteClass(record.id);
 
                     message.success('Xóa lớp thành công!');
                     fetchClasses();
@@ -163,7 +168,7 @@ function ClassesPage() {
                 try {
                     if (editingClass) {
                         // TODO: Call update API
-                        // await updateClass(editingClass.id, values);
+                        await requestUpdateClass(editingClass.id, values);
                         message.success('Cập nhật lớp thành công!');
                     } else {
                         await requestCreateClass(values);
