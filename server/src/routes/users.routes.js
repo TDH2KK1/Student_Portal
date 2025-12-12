@@ -26,6 +26,7 @@ router.post('/logout', authUser, asyncHandler(userController.logout));
 router.get('/refresh-token', asyncHandler(userController.refreshToken));
 router.delete('/delete-user/:id', authAdmin, asyncHandler(userController.deleteUser));
 router.put('/update-teacher/:id', asyncHandler(userController.updateTeacher));
+router.put('/profile', authUser, asyncHandler(userController.updateProfile));
 
 router.get('/admin/users', asyncHandler(userController.getAllUserAdmin));
 router.get('/admin/teachers', asyncHandler(userController.getTeacher));

@@ -149,6 +149,7 @@ class UserService {
         endDate,
         departmentId,
         majorId,
+        classId,
     ) {
         const user = await modelUser.findOne({ where: { id } });
         if (!user) {
@@ -165,6 +166,7 @@ class UserService {
         user.endDate = endDate;
         user.departmentId = departmentId;
         user.majorId = majorId;
+        user.classId = classId;
         await user.save();
         return user;
     }
@@ -194,6 +196,22 @@ class UserService {
         user.endDate = data.endDate;
         user.departmentId = data.departmentId;
         user.majorId = data.majorId;
+        await user.save();
+        return user;
+    }
+
+    async updateProfile(userId, data) {
+        const user = await modelUser.findOne({ where: { id: userId } });
+        if (!user) {
+            throw new BadRequestError('Tài khoản không tồn tại');
+        }
+
+        // Chỉ cập nhật các trường được phép
+        if (data.fullName !== undefined) user.fullName = data.fullName;
+        if (data.phone !== undefined) user.phone = data.phone;
+        if (data.address !== undefined) user.address = data.address;
+        if (data.birthDay !== undefined) user.birthDay = data.birthDay;
+
         await user.save();
         return user;
     }

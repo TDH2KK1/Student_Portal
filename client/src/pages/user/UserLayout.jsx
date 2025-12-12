@@ -1,8 +1,11 @@
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { Bell, Search, User } from 'lucide-react';
+import { useStore } from '../../hooks/useStore';
 
 function UserLayout() {
+    const { dataUser } = useStore();
+
     return (
         <div className="flex h-screen bg-background overflow-hidden">
             {/* Sidebar */}
@@ -43,7 +46,7 @@ function UserLayout() {
                             {/* Profile */}
                             <div className="flex items-center gap-3 pl-6 border-l-2 border-gray-200">
                                 <div className="text-right">
-                                    <p className="text-sm font-bold text-gray-800">Nguyễn Văn A</p>
+                                    <p className="text-sm font-bold text-gray-800">{dataUser.fullName}</p>
                                     <p className="text-xs text-gray-500 font-medium">Sinh viên</p>
                                 </div>
                                 <button

@@ -2,8 +2,11 @@ import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { Bell, Search, User } from 'lucide-react';
 import '../../styles/admin.css';
+import { useStore } from '../../hooks/useStore';
 
 function StaffLayout() {
+    const { dataUser } = useStore();
+
     return (
         <div className="flex h-screen bg-background overflow-hidden">
             {/* Sidebar */}
@@ -44,8 +47,8 @@ function StaffLayout() {
                             {/* Profile */}
                             <div className="flex items-center gap-3 pl-6 border-l-2 border-gray-200">
                                 <div className="text-right">
-                                    <p className="text-sm font-bold text-gray-800">Admin User</p>
-                                    <p className="text-xs text-gray-500 font-medium">Administrator</p>
+                                    <p className="text-sm font-bold text-gray-800">{dataUser?.fullName}</p>
+                                    <p className="text-xs text-gray-500 font-medium">Nhân viên</p>
                                 </div>
                                 <button
                                     className="w-12 h-12 rounded-xl flex items-center justify-center text-white shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 relative overflow-hidden group"

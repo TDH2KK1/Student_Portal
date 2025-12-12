@@ -1,6 +1,18 @@
 import { useState, useEffect } from 'react';
-import { UserCheck, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
-import { Table, Button, Input, Modal, Form, message, DatePicker } from 'antd';
+import {
+    UserCheck,
+    Plus,
+    Search,
+    Edit2,
+    Trash2,
+    Mail,
+    Phone,
+    MapPin,
+    Calendar,
+    Building2,
+    BookOpen,
+} from 'lucide-react';
+import { Table, Button, Input, Modal, Form, message, DatePicker, Select } from 'antd';
 import dayjs from 'dayjs';
 import {
     requestCreateUser,
@@ -9,6 +21,8 @@ import {
     requestUpdateTeacher,
 } from '../../config/UserRequest';
 import { requestGetAllRoles } from '../../config/RoleRequest';
+import { requestGetDepartments } from '../../config/DepartmentRequest';
+import { requestGetMajors } from '../../config/MajorsRequest';
 
 function TeachersPage() {
     const [searchText, setSearchText] = useState('');
@@ -17,11 +31,15 @@ function TeachersPage() {
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(false);
     const [roles, setRoles] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [majors, setMajors] = useState([]);
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchTeachers();
         fetchRoles();
+        fetchDepartments();
+        fetchMajors();
     }, []);
 
     const fetchRoles = async () => {
@@ -30,6 +48,24 @@ function TeachersPage() {
             setRoles(res.metadata);
         } catch (error) {
             message.error('Lỗi khi tải danh sách vai trò');
+        }
+    };
+
+    const fetchDepartments = async () => {
+        try {
+            const res = await requestGetDepartments();
+            setDepartments(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách khoa');
+        }
+    };
+
+    const fetchMajors = async () => {
+        try {
+            const res = await requestGetMajors();
+            setMajors(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách ngành');
         }
     };
 
@@ -52,14 +88,14 @@ function TeachersPage() {
             title: 'Họ và tên',
             dataIndex: 'fullName',
             key: 'fullName',
-            width: 200,
+            width: 180,
             render: (text) => <span className="font-semibold text-gray-800">{text}</span>,
         },
         {
             title: 'Email',
             dataIndex: 'email',
             key: 'email',
-            width: 250,
+            width: 220,
             render: (text) => (
                 <div className="flex items-center gap-2">
                     <Mail size={14} className="text-gray-400" />
@@ -71,7 +107,7 @@ function TeachersPage() {
             title: 'Số điện thoại',
             dataIndex: 'phone',
             key: 'phone',
-            width: 140,
+            width: 130,
             render: (text) => (
                 <div className="flex items-center gap-2">
                     <Phone size={14} className="text-gray-400" />
@@ -80,14 +116,26 @@ function TeachersPage() {
             ),
         },
         {
-            title: 'Địa chỉ',
-            dataIndex: 'address',
-            key: 'address',
-            width: 150,
+            title: 'Khoa',
+            dataIndex: 'departmentName',
+            key: 'departmentName',
+            width: 160,
             render: (text) => (
                 <div className="flex items-center gap-2">
-                    <MapPin size={14} className="text-gray-400" />
-                    <span className="text-gray-600">{text || 'Chưa có'}</span>
+                    <Building2 size={14} className="text-gray-400" />
+                    <span className="text-gray-600">{text || 'Chưa phân khoa'}</span>
+                </div>
+            ),
+        },
+        {
+            title: 'Ngành',
+            dataIndex: 'majorName',
+            key: 'majorName',
+            width: 160,
+            render: (text) => (
+                <div className="flex items-center gap-2">
+                    <BookOpen size={14} className="text-gray-400" />
+                    <span className="text-gray-600">{text || 'Chưa phân ngành'}</span>
                 </div>
             ),
         },
@@ -95,7 +143,7 @@ function TeachersPage() {
             title: 'Ngày sinh',
             dataIndex: 'birthDay',
             key: 'birthDay',
-            width: 130,
+            width: 120,
             render: (date) => (
                 <div className="flex items-center gap-2">
                     <Calendar size={14} className="text-gray-400" />
@@ -106,7 +154,7 @@ function TeachersPage() {
         {
             title: 'Thao tác',
             key: 'actions',
-            width: 120,
+            width: 100,
             fixed: 'right',
             render: (_, record) => (
                 <div className="flex gap-2">
@@ -135,6 +183,8 @@ function TeachersPage() {
             phone: record.phone,
             address: record.address,
             birthDay: record.birthDay ? dayjs(record.birthDay) : null,
+            departmentId: record.departmentId,
+            majorId: record.majorId,
         });
         setIsModalOpen(true);
     };
@@ -150,8 +200,6 @@ function TeachersPage() {
             },
             onOk: async () => {
                 try {
-                    // TODO: Call delete API
-                    // await deleteUser(record.id);
                     await requestDeleteUser(record.id);
                     message.success('Xóa giảng viên thành công!');
                     fetchTeachers();
@@ -180,8 +228,6 @@ function TeachersPage() {
                     };
 
                     if (editingTeacher) {
-                        // TODO: Call update API
-                        // await updateUser(editingTeacher.id, formattedValues);
                         await requestUpdateTeacher(editingTeacher.id, formattedValues);
                         message.success('Cập nhật giảng viên thành công!');
                     } else {
@@ -213,7 +259,9 @@ function TeachersPage() {
             teacher.fullName.toLowerCase().includes(searchText.toLowerCase()) ||
             teacher.email.toLowerCase().includes(searchText.toLowerCase()) ||
             (teacher.phone && teacher.phone.includes(searchText)) ||
-            (teacher.address && teacher.address.toLowerCase().includes(searchText.toLowerCase())),
+            (teacher.address && teacher.address.toLowerCase().includes(searchText.toLowerCase())) ||
+            (teacher.departmentName && teacher.departmentName.toLowerCase().includes(searchText.toLowerCase())) ||
+            (teacher.majorName && teacher.majorName.toLowerCase().includes(searchText.toLowerCase())),
     );
 
     return (
@@ -249,11 +297,11 @@ function TeachersPage() {
                             className="p-3 rounded-xl"
                             style={{ background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)' }}
                         >
-                            <UserCheck size={24} className="text-white" />
+                            <Building2 size={24} className="text-white" />
                         </div>
                         <div>
-                            <p className="text-gray-600 text-sm">Đang giảng dạy</p>
-                            <p className="text-3xl font-bold text-green-600">{teachers.length}</p>
+                            <p className="text-gray-600 text-sm">Số khoa</p>
+                            <p className="text-3xl font-bold text-green-600">{departments.length}</p>
                         </div>
                     </div>
                 </div>
@@ -263,11 +311,11 @@ function TeachersPage() {
                             className="p-3 rounded-xl"
                             style={{ background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)' }}
                         >
-                            <Search size={24} className="text-white" />
+                            <BookOpen size={24} className="text-white" />
                         </div>
                         <div>
-                            <p className="text-gray-600 text-sm">Kết quả tìm</p>
-                            <p className="text-3xl font-bold text-orange-600">{filteredTeachers.length}</p>
+                            <p className="text-gray-600 text-sm">Số ngành</p>
+                            <p className="text-3xl font-bold text-orange-600">{majors.length}</p>
                         </div>
                     </div>
                 </div>
@@ -277,12 +325,12 @@ function TeachersPage() {
                             className="p-3 rounded-xl"
                             style={{ background: 'linear-gradient(135deg, #a11c2d 0%, #f05a6b 100%)' }}
                         >
-                            <UserCheck size={24} className="text-white" />
+                            <Search size={24} className="text-white" />
                         </div>
                         <div>
-                            <p className="text-gray-600 text-sm">Giảng viên mới</p>
+                            <p className="text-gray-600 text-sm">Kết quả tìm</p>
                             <p className="text-3xl font-bold" style={{ color: '#a11c2d' }}>
-                                0
+                                {filteredTeachers.length}
                             </p>
                         </div>
                     </div>
@@ -295,7 +343,7 @@ function TeachersPage() {
                     <div className="flex-1 max-w-md">
                         <Input
                             prefix={<Search size={18} className="text-gray-400" />}
-                            placeholder="Tìm kiếm theo tên, email, SĐT, địa chỉ..."
+                            placeholder="Tìm kiếm theo tên, email, khoa, ngành..."
                             size="large"
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
@@ -327,7 +375,7 @@ function TeachersPage() {
                     dataSource={filteredTeachers}
                     loading={loading}
                     rowKey="id"
-                    scroll={{ x: 1000 }}
+                    scroll={{ x: 1200 }}
                     pagination={{
                         pageSize: 10,
                         showSizeChanger: true,
@@ -408,6 +456,40 @@ function TeachersPage() {
                                 style={{ width: '100%' }}
                                 format="DD/MM/YYYY"
                             />
+                        </Form.Item>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <Form.Item name="departmentId" label="Khoa">
+                            <Select
+                                placeholder="Chọn khoa"
+                                size="large"
+                                allowClear
+                                showSearch
+                                optionFilterProp="children"
+                            >
+                                {departments.map((dept) => (
+                                    <Select.Option key={dept.id} value={dept.id}>
+                                        {dept.departmentName}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+
+                        <Form.Item name="majorId" label="Ngành">
+                            <Select
+                                placeholder="Chọn ngành"
+                                size="large"
+                                allowClear
+                                showSearch
+                                optionFilterProp="children"
+                            >
+                                {majors.map((major) => (
+                                    <Select.Option key={major.id} value={major.id}>
+                                        {major.majorName}
+                                    </Select.Option>
+                                ))}
+                            </Select>
                         </Form.Item>
                     </div>
 

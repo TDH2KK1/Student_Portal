@@ -13,6 +13,7 @@ import {
     SchedulePage as AdminSchedulePage,
     StudentsPage as AdminStudentsPage,
     TeachersPage,
+    StaffPage,
 } from '../pages/admin';
 
 import {
@@ -95,6 +96,10 @@ export const routes = [
             {
                 path: 'users',
                 element: <UsersPage />,
+            },
+            {
+                path: 'staff',
+                element: <StaffPage />,
             },
         ],
     },

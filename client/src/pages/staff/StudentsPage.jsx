@@ -128,17 +128,23 @@ function StudentsPage() {
         },
         {
             title: 'Khoa',
-            dataIndex: 'departmentName',
-            key: 'departmentName',
+            dataIndex: 'departmentId',
+            key: 'departmentId',
             width: 150,
-            render: (text) => <span className="text-gray-600">{text || 'Chưa có'}</span>,
+            render: (text) => {
+                const department = departments.find((department) => department.id === text);
+                return department ? department.departmentName : 'Chưa có';
+            },
         },
         {
             title: 'Ngành',
-            dataIndex: 'majorName',
-            key: 'majorName',
+            dataIndex: 'majorId',
+            key: 'majorId',
             width: 150,
-            render: (text) => <span className="text-gray-600">{text || 'Chưa có'}</span>,
+            render: (text) => {
+                const major = majors.find((major) => major.id === text);
+                return major ? major.majorName : 'Chưa có';
+            },
         },
         {
             title: 'Ngày sinh',

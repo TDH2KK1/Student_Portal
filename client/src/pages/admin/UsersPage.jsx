@@ -1,9 +1,30 @@
 import { useState, useEffect } from 'react';
-import { Users as UsersIcon, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
+import {
+    Users as UsersIcon,
+    Plus,
+    Search,
+    Edit2,
+    Trash2,
+    Mail,
+    Phone,
+    MapPin,
+    Calendar,
+    Building2,
+    BookOpen,
+    GraduationCap,
+} from 'lucide-react';
 import { Table, Button, Input, Modal, Form, Select, message, Tag, DatePicker } from 'antd';
 import dayjs from 'dayjs';
-import { requestCreateUser, requestDeleteUser, requestGetAllUserAdmin } from '../../config/UserRequest';
+import {
+    requestCreateUser,
+    requestDeleteUser,
+    requestGetAllUserAdmin,
+    requestUpdateStudent,
+} from '../../config/UserRequest';
 import { requestGetAllRoles } from '../../config/RoleRequest';
+import { requestGetDepartments } from '../../config/DepartmentRequest';
+import { requestGetMajors } from '../../config/MajorsRequest';
+import { requestGetClasses } from '../../config/ClassRequest';
 
 function UsersPage() {
     const [searchText, setSearchText] = useState('');
@@ -13,11 +34,17 @@ function UsersPage() {
     const [loading, setLoading] = useState(false);
     const [selectedRole, setSelectedRole] = useState('all');
     const [roles, setRoles] = useState([]);
+    const [departments, setDepartments] = useState([]);
+    const [majors, setMajors] = useState([]);
+    const [classes, setClasses] = useState([]);
     const [form] = Form.useForm();
 
     useEffect(() => {
         fetchUsers();
         fetchRoles();
+        fetchDepartments();
+        fetchMajors();
+        fetchClasses();
     }, []);
 
     const fetchRoles = async () => {
@@ -26,6 +53,33 @@ function UsersPage() {
             setRoles(res.metadata);
         } catch (error) {
             message.error('Lỗi khi tải danh sách vai trò');
+        }
+    };
+
+    const fetchDepartments = async () => {
+        try {
+            const res = await requestGetDepartments();
+            setDepartments(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách khoa');
+        }
+    };
+
+    const fetchMajors = async () => {
+        try {
+            const res = await requestGetMajors();
+            setMajors(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách ngành');
+        }
+    };
+
+    const fetchClasses = async () => {
+        try {
+            const res = await requestGetClasses();
+            setClasses(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách lớp');
         }
     };
 
@@ -49,6 +103,8 @@ function UsersPage() {
                 return 'blue';
             case 'user':
                 return 'green';
+            case 'staff':
+                return 'orange';
             default:
                 return 'default';
         }
@@ -62,6 +118,8 @@ function UsersPage() {
                 return 'Giảng viên';
             case 'user':
                 return 'Sinh viên';
+            case 'staff':
+                return 'Nhân viên';
             default:
                 return role;
         }
@@ -72,14 +130,14 @@ function UsersPage() {
             title: 'Họ và tên',
             dataIndex: 'fullName',
             key: 'fullName',
-            width: 200,
+            width: 180,
             render: (text) => <span className="font-semibold text-gray-800">{text}</span>,
         },
         {
             title: 'Email',
             dataIndex: 'email',
             key: 'email',
-            width: 250,
+            width: 220,
             render: (text) => (
                 <div className="flex items-center gap-2">
                     <Mail size={14} className="text-gray-400" />
@@ -91,7 +149,7 @@ function UsersPage() {
             title: 'Số điện thoại',
             dataIndex: 'phone',
             key: 'phone',
-            width: 140,
+            width: 130,
             render: (text) => (
                 <div className="flex items-center gap-2">
                     <Phone size={14} className="text-gray-400" />
@@ -100,34 +158,55 @@ function UsersPage() {
             ),
         },
         {
-            title: 'Địa chỉ',
-            dataIndex: 'address',
-            key: 'address',
+            title: 'Khoa',
+            dataIndex: 'departmentId',
+            key: 'departmentId',
             width: 150,
-            render: (text) => (
-                <div className="flex items-center gap-2">
-                    <MapPin size={14} className="text-gray-400" />
-                    <span className="text-gray-600">{text || 'Chưa có'}</span>
-                </div>
-            ),
+            render: (text) => {
+                const department = departments.find((dept) => dept.id === text);
+                return (
+                    <div className="flex items-center gap-2">
+                        <Building2 size={14} className="text-gray-400" />
+                        <span className="text-gray-600">{department?.departmentName || 'Chưa có'}</span>
+                    </div>
+                );
+            },
         },
         {
-            title: 'Ngày sinh',
-            dataIndex: 'birthDay',
-            key: 'birthDay',
-            width: 130,
-            render: (date) => (
-                <div className="flex items-center gap-2">
-                    <Calendar size={14} className="text-gray-400" />
-                    <span className="text-gray-600">{date ? dayjs(date).format('DD/MM/YYYY') : 'Chưa có'}</span>
-                </div>
-            ),
+            title: 'Ngành',
+            dataIndex: 'majorId',
+            key: 'majorId',
+            width: 150,
+            render: (text) => {
+                const major = majors.find((m) => m.id === text);
+                return (
+                    <div className="flex items-center gap-2">
+                        <BookOpen size={14} className="text-gray-400" />
+                        <span className="text-gray-600">{major?.majorName || 'Chưa có'}</span>
+                    </div>
+                );
+            },
+        },
+        {
+            title: 'Lớp',
+            dataIndex: 'classId',
+            key: 'classId',
+            width: 120,
+            render: (text) => {
+                const classItem = classes.find((c) => c.id === text);
+                return (
+                    <div className="flex items-center gap-2">
+                        <GraduationCap size={14} className="text-gray-400" />
+                        <span className="text-gray-600">{classItem?.className || 'Chưa có'}</span>
+                    </div>
+                );
+            },
         },
         {
             title: 'Vai trò',
-            dataIndex: 'role',
-            key: 'role',
-            width: 140,
+            dataIndex: 'roleName',
+            key: 'roleName',
+            width: 120,
             align: 'center',
             render: (role) => (
                 <Tag color={getRoleColor(role)} className="font-semibold">
@@ -138,7 +217,7 @@ function UsersPage() {
         {
             title: 'Thao tác',
             key: 'actions',
-            width: 120,
+            width: 100,
             fixed: 'right',
             render: (_, record) => (
                 <div className="flex gap-2">
@@ -167,7 +246,10 @@ function UsersPage() {
             phone: record.phone,
             address: record.address,
             birthDay: record.birthDay ? dayjs(record.birthDay) : null,
-            role: record.role,
+            roleId: record.roleId,
+            departmentId: record.departmentId,
+            majorId: record.majorId,
+            classId: record.classId,
         });
         setIsModalOpen(true);
     };
@@ -185,7 +267,7 @@ function UsersPage() {
                 try {
                     await requestDeleteUser(record.id);
                     message.success('Xóa người dùng thành công!');
-                    // fetchUsers();
+                    fetchUsers();
                 } catch (error) {
                     message.error('Lỗi khi xóa người dùng');
                 }
@@ -210,8 +292,7 @@ function UsersPage() {
                     };
 
                     if (editingUser) {
-                        // TODO: Call update API
-                        // await updateUser(editingUser.id, formattedValues);
+                        await requestUpdateStudent(editingUser.id, formattedValues);
                         message.success('Cập nhật người dùng thành công!');
                     } else {
                         await requestCreateUser(formattedValues);
@@ -223,11 +304,11 @@ function UsersPage() {
                     setEditingUser(null);
                     fetchUsers();
                 } catch (error) {
-                    message.error(error.response.data.message);
+                    message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })
             .catch((error) => {
-                message.error(error.response.data.message);
+                console.log('Validation error:', error);
             });
     };
 
@@ -245,15 +326,15 @@ function UsersPage() {
             (user.phone && user.phone.includes(searchText)) ||
             (user.address && user.address.toLowerCase().includes(searchText.toLowerCase()));
 
-        const matchesRole = selectedRole === 'all' || user.role === selectedRole;
+        const matchesRole = selectedRole === 'all' || user.roleName === selectedRole;
 
         return matchesSearch && matchesRole;
     });
 
     // Calculate stats
-    const adminCount = users.filter((u) => u.role === 'admin').length;
-    const teacherCount = users.filter((u) => u.role === 'teacher').length;
-    const studentCount = users.filter((u) => u.role === 'user').length;
+    const adminCount = users.filter((u) => u.roleName === 'admin').length;
+    const teacherCount = users.filter((u) => u.roleName === 'teacher').length;
+    const studentCount = users.filter((u) => u.roleName === 'user').length;
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -353,6 +434,7 @@ function UsersPage() {
                             <Select.Option value="admin">Quản trị viên</Select.Option>
                             <Select.Option value="teacher">Giảng viên</Select.Option>
                             <Select.Option value="user">Sinh viên</Select.Option>
+                            <Select.Option value="staff">Nhân viên</Select.Option>
                         </Select>
                     </div>
                     <Button
@@ -380,7 +462,7 @@ function UsersPage() {
                     dataSource={filteredUsers}
                     loading={loading}
                     rowKey="id"
-                    scroll={{ x: 1200 }}
+                    scroll={{ x: 1400 }}
                     pagination={{
                         pageSize: 10,
                         showSizeChanger: true,
@@ -468,19 +550,71 @@ function UsersPage() {
                         <Input placeholder="VD: Hà Nội" size="large" />
                     </Form.Item>
 
-                    <Form.Item
-                        name="role"
-                        label="Vai trò"
-                        rules={[{ required: true, message: 'Vui lòng chọn vai trò!' }]}
-                    >
-                        <Select placeholder="Chọn vai trò" size="large">
-                            {roles.map((role) => (
-                                <Select.Option key={role.id} value={role.name}>
-                                    {role.name}
-                                </Select.Option>
-                            ))}
-                        </Select>
-                    </Form.Item>
+                    <div className="grid grid-cols-2 gap-4">
+                        <Form.Item name="departmentId" label="Khoa">
+                            <Select
+                                placeholder="Chọn khoa"
+                                size="large"
+                                allowClear
+                                showSearch
+                                optionFilterProp="children"
+                            >
+                                {departments.map((dept) => (
+                                    <Select.Option key={dept.id} value={dept.id}>
+                                        {dept.departmentName}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+
+                        <Form.Item name="majorId" label="Ngành">
+                            <Select
+                                placeholder="Chọn ngành"
+                                size="large"
+                                allowClear
+                                showSearch
+                                optionFilterProp="children"
+                            >
+                                {majors.map((major) => (
+                                    <Select.Option key={major.id} value={major.id}>
+                                        {major.majorName}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <Form.Item name="classId" label="Lớp">
+                            <Select
+                                placeholder="Chọn lớp"
+                                size="large"
+                                allowClear
+                                showSearch
+                                optionFilterProp="children"
+                            >
+                                {classes.map((classItem) => (
+                                    <Select.Option key={classItem.id} value={classItem.id}>
+                                        {classItem.className}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+
+                        <Form.Item
+                            name="roleId"
+                            label="Vai trò"
+                            rules={[{ required: true, message: 'Vui lòng chọn vai trò!' }]}
+                        >
+                            <Select placeholder="Chọn vai trò" size="large">
+                                {roles.map((role) => (
+                                    <Select.Option key={role.id} value={role.id}>
+                                        {getRoleText(role.name)}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+                    </div>
 
                     {!editingUser && (
                         <Form.Item

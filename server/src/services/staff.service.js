@@ -193,8 +193,7 @@ class StaffService {
      * Cập nhật lịch học
      */
     async updateSchedule(scheduleId, updateData) {
-        const { openCourseId, teacherId, dayOfWeek, startTime, endTime, room, startDate, endDate, status } =
-            updateData;
+        const { openCourseId, teacherId, dayOfWeek, startTime, endTime, room, startDate, endDate, status } = updateData;
 
         // Tìm lịch học cần cập nhật
         const scheduleToUpdate = await scheduleModel.findByPk(scheduleId);
@@ -423,7 +422,6 @@ class StaffService {
         if (!studentRole) {
             throw new NotFoundError('Role student không tồn tại');
         }
-
         const students = await userModel.findAll({
             where: { roleId: studentRole.id },
             include: [
@@ -446,4 +444,3 @@ class StaffService {
 }
 
 module.exports = new StaffService();
-

@@ -141,8 +141,20 @@ class UserController {
 
     async updateStudent(req, res) {
         const { id } = req.params;
-        const { fullName, email, password, role, birthDay, phone, address, startDate, endDate, departmentId, majorId } =
-            req.body;
+        const {
+            fullName,
+            email,
+            password,
+            role,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+            departmentId,
+            majorId,
+            classId,
+        } = req.body;
         const data = await UserService.updateStudent(
             id,
             fullName,
@@ -156,6 +168,7 @@ class UserController {
             endDate,
             departmentId,
             majorId,
+            classId,
         );
         new OK({ message: 'success', metadata: data }).send(res);
     }
@@ -185,6 +198,20 @@ class UserController {
             majorId,
         });
         new OK({ message: 'success', metadata: data }).send(res);
+    }
+
+    async updateProfile(req, res) {
+        const { id } = req.user;
+        const { fullName, phone, address, birthDay } = req.body;
+
+        const data = await UserService.updateProfile(id, {
+            fullName,
+            phone,
+            address,
+            birthDay,
+        });
+
+        return new OK({ message: 'Cập nhật thông tin thành công', metadata: data }).send(res);
     }
 }
 

@@ -1,5 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Users as UsersIcon, Plus, Search, Edit2, Trash2, Mail, Phone, MapPin, Calendar } from 'lucide-react';
+import {
+    Users as UsersIcon,
+    Plus,
+    Search,
+    Edit2,
+    Trash2,
+    Mail,
+    Phone,
+    MapPin,
+    Calendar,
+    Building2,
+    BookOpen,
+    GraduationCap,
+} from 'lucide-react';
 import { Table, Button, Input, Modal, Form, Select, message, DatePicker } from 'antd';
 import dayjs from 'dayjs';
 import {
@@ -10,6 +23,7 @@ import {
 } from '../../config/UserRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import { requestGetMajors } from '../../config/MajorsRequest';
+import { requestGetClasses } from '../../config/ClassRequest';
 import { requestGetAllRoles } from '../../config/RoleRequest';
 
 function StudentsPage() {
@@ -19,7 +33,9 @@ function StudentsPage() {
     const [students, setStudents] = useState([]);
     const [departments, setDepartments] = useState([]);
     const [majors, setMajors] = useState([]);
+    const [classes, setClasses] = useState([]);
     const [filteredMajors, setFilteredMajors] = useState([]);
+    const [filteredClasses, setFilteredClasses] = useState([]);
     const [loading, setLoading] = useState(false);
     const [roles, setRoles] = useState([]);
     const [form] = Form.useForm();
@@ -28,6 +44,7 @@ function StudentsPage() {
         fetchStudents();
         fetchDepartments();
         fetchMajors();
+        fetchClasses();
         fetchRoles();
     }, []);
 
@@ -44,7 +61,7 @@ function StudentsPage() {
         setLoading(true);
         try {
             const res = await requestGetAllUserAdmin();
-            // Filter only students (role === 'user')
+            // Filter only students (role === 'student')
             const studentData = res.metadata.filter((user) => user.roleName === 'student');
             setStudents(studentData);
             setLoading(false);
@@ -72,12 +89,24 @@ function StudentsPage() {
         }
     };
 
+    const fetchClasses = async () => {
+        try {
+            const res = await requestGetClasses();
+            setClasses(res.metadata);
+        } catch (error) {
+            message.error('Lỗi khi tải danh sách lớp');
+        }
+    };
+
     const handleDepartmentChange = (departmentId) => {
         // Filter majors based on selected department
-        const filtered = majors.filter((major) => major.departmentId === departmentId);
-        setFilteredMajors(filtered);
-        // Reset major field when department changes
-        form.setFieldsValue({ majorId: undefined });
+        const filteredM = majors.filter((major) => major.departmentId === departmentId);
+        setFilteredMajors(filteredM);
+        // Filter classes based on selected department (facultyId)
+        const filteredC = classes.filter((classItem) => classItem.facultyId === departmentId);
+        setFilteredClasses(filteredC);
+        // Reset major and class fields when department changes
+        form.setFieldsValue({ majorId: undefined, classId: undefined });
     };
 
     const columns = [
@@ -85,14 +114,14 @@ function StudentsPage() {
             title: 'Họ và tên',
             dataIndex: 'fullName',
             key: 'fullName',
-            width: 200,
+            width: 180,
             render: (text) => <span className="font-semibold text-gray-800">{text}</span>,
         },
         {
             title: 'Email',
             dataIndex: 'email',
             key: 'email',
-            width: 250,
+            width: 220,
             render: (text) => (
                 <div className="flex items-center gap-2">
                     <Mail size={14} className="text-gray-400" />
@@ -104,7 +133,7 @@ function StudentsPage() {
             title: 'Số điện thoại',
             dataIndex: 'phone',
             key: 'phone',
-            width: 140,
+            width: 130,
             render: (text) => (
                 <div className="flex items-center gap-2">
                     <Phone size={14} className="text-gray-400" />
@@ -113,36 +142,55 @@ function StudentsPage() {
             ),
         },
         {
-            title: 'Địa chỉ',
-            dataIndex: 'address',
-            key: 'address',
-            width: 150,
-            render: (text) => (
-                <div className="flex items-center gap-2">
-                    <MapPin size={14} className="text-gray-400" />
-                    <span className="text-gray-600">{text || 'Chưa có'}</span>
-                </div>
-            ),
-        },
-        {
             title: 'Khoa',
-            dataIndex: 'departmentName',
-            key: 'departmentName',
+            dataIndex: 'departmentId',
+            key: 'departmentId',
             width: 150,
-            render: (text) => <span className="text-gray-600">{text || 'Chưa có'}</span>,
+            render: (text) => {
+                const department = departments.find((dept) => dept.id === text);
+                return (
+                    <div className="flex items-center gap-2">
+                        <Building2 size={14} className="text-gray-400" />
+                        <span className="text-gray-600">{department?.departmentName || 'Chưa có'}</span>
+                    </div>
+                );
+            },
         },
         {
             title: 'Ngành',
-            dataIndex: 'majorName',
-            key: 'majorName',
+            dataIndex: 'majorId',
+            key: 'majorId',
             width: 150,
-            render: (text) => <span className="text-gray-600">{text || 'Chưa có'}</span>,
+            render: (text) => {
+                const major = majors.find((m) => m.id === text);
+                return (
+                    <div className="flex items-center gap-2">
+                        <BookOpen size={14} className="text-gray-400" />
+                        <span className="text-gray-600">{major?.majorName || 'Chưa có'}</span>
+                    </div>
+                );
+            },
+        },
+        {
+            title: 'Lớp',
+            dataIndex: 'classId',
+            key: 'classId',
+            width: 120,
+            render: (text) => {
+                const classItem = classes.find((c) => c.id === text);
+                return (
+                    <div className="flex items-center gap-2">
+                        <GraduationCap size={14} className="text-gray-400" />
+                        <span className="text-gray-600">{classItem?.className || 'Chưa có'}</span>
+                    </div>
+                );
+            },
         },
         {
             title: 'Ngày sinh',
             dataIndex: 'birthDay',
             key: 'birthDay',
-            width: 130,
+            width: 120,
             render: (date) => (
                 <div className="flex items-center gap-2">
                     <Calendar size={14} className="text-gray-400" />
@@ -153,7 +201,7 @@ function StudentsPage() {
         {
             title: 'Thao tác',
             key: 'actions',
-            width: 120,
+            width: 100,
             fixed: 'right',
             render: (_, record) => (
                 <div className="flex gap-2">
@@ -178,8 +226,11 @@ function StudentsPage() {
         setEditingStudent(record);
         // Filter majors for the selected department
         if (record.departmentId) {
-            const filtered = majors.filter((major) => major.departmentId === record.departmentId);
-            setFilteredMajors(filtered);
+            const filteredM = majors.filter((major) => major.departmentId === record.departmentId);
+            setFilteredMajors(filteredM);
+            // Filter classes for the selected department (facultyId)
+            const filteredC = classes.filter((classItem) => classItem.facultyId === record.departmentId);
+            setFilteredClasses(filteredC);
         }
         form.setFieldsValue({
             fullName: record.fullName,
@@ -188,8 +239,9 @@ function StudentsPage() {
             address: record.address,
             birthDay: record.birthDay ? dayjs(record.birthDay) : null,
             departmentId: record.departmentId,
-            roleId: roles.find((role) => role.name === 'student').id,
+            roleId: roles.find((role) => role.name === 'student')?.id,
             majorId: record.majorId,
+            classId: record.classId,
             startDate: record.startDate ? dayjs(record.startDate) : null,
             endDate: record.endDate ? dayjs(record.endDate) : null,
         });
@@ -207,10 +259,7 @@ function StudentsPage() {
             },
             onOk: async () => {
                 try {
-                    // TODO: Call delete API
-
                     await requestDeleteUser(record.id);
-
                     message.success('Xóa sinh viên thành công!');
                     fetchStudents();
                 } catch (error) {
@@ -223,6 +272,7 @@ function StudentsPage() {
     const handleAddNew = () => {
         setEditingStudent(null);
         setFilteredMajors([]);
+        setFilteredClasses([]);
         form.resetFields();
         setIsModalOpen(true);
     };
@@ -234,12 +284,13 @@ function StudentsPage() {
                     // Format dates to ISO string if exists
                     const formattedValues = {
                         ...values,
-                        roleId: roles.find((role) => role.name === 'student').id,
+                        roleId: roles.find((role) => role.name === 'student')?.id,
                         birthDay: values.birthDay ? values.birthDay.format('YYYY-MM-DD') : null,
                         startDate: values.startDate ? values.startDate.format('YYYY-MM-DD') : null,
                         endDate: values.endDate ? values.endDate.format('YYYY-MM-DD') : null,
                         departmentId: values.departmentId,
                         majorId: values.majorId,
+                        classId: values.classId,
                     };
 
                     if (editingStudent) {
@@ -254,10 +305,10 @@ function StudentsPage() {
                     form.resetFields();
                     setEditingStudent(null);
                     setFilteredMajors([]);
+                    setFilteredClasses([]);
                     fetchStudents();
                 } catch (error) {
                     console.log(error);
-
                     message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })
@@ -271,6 +322,7 @@ function StudentsPage() {
         form.resetFields();
         setEditingStudent(null);
         setFilteredMajors([]);
+        setFilteredClasses([]);
     };
 
     const filteredStudents = students.filter(
@@ -314,11 +366,11 @@ function StudentsPage() {
                             className="p-3 rounded-xl"
                             style={{ background: 'linear-gradient(135deg, #0EA5E9 0%, #06B6D4 100%)' }}
                         >
-                            <UsersIcon size={24} className="text-white" />
+                            <GraduationCap size={24} className="text-white" />
                         </div>
                         <div>
-                            <p className="text-gray-600 text-sm">Đang học</p>
-                            <p className="text-3xl font-bold text-blue-600">{students.length}</p>
+                            <p className="text-gray-600 text-sm">Số lớp</p>
+                            <p className="text-3xl font-bold text-blue-600">{classes.length}</p>
                         </div>
                     </div>
                 </div>
@@ -392,7 +444,7 @@ function StudentsPage() {
                     dataSource={filteredStudents}
                     loading={loading}
                     rowKey="id"
-                    scroll={{ x: 1000 }}
+                    scroll={{ x: 1300 }}
                     pagination={{
                         pageSize: 10,
                         showSizeChanger: true,
@@ -480,7 +532,7 @@ function StudentsPage() {
                         <Input placeholder="VD: Hà Nội" size="large" />
                     </Form.Item>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-3 gap-4">
                         <Form.Item
                             name="departmentId"
                             label="Khoa"
@@ -495,7 +547,7 @@ function StudentsPage() {
                             >
                                 {departments.map((dept) => (
                                     <Select.Option key={dept.id} value={dept.id}>
-                                        {dept.departmentCode} - {dept.departmentName}
+                                        {dept.departmentName}
                                     </Select.Option>
                                 ))}
                             </Select>
@@ -515,7 +567,24 @@ function StudentsPage() {
                             >
                                 {filteredMajors.map((major) => (
                                     <Select.Option key={major.id} value={major.id}>
-                                        {major.majorCode} - {major.majorName}
+                                        {major.majorName}
+                                    </Select.Option>
+                                ))}
+                            </Select>
+                        </Form.Item>
+
+                        <Form.Item name="classId" label="Lớp">
+                            <Select
+                                placeholder="Chọn lớp"
+                                size="large"
+                                disabled={filteredClasses.length === 0}
+                                showSearch
+                                optionFilterProp="children"
+                                allowClear
+                            >
+                                {filteredClasses.map((classItem) => (
+                                    <Select.Option key={classItem.id} value={classItem.id}>
+                                        {classItem.className}
                                     </Select.Option>
                                 ))}
                             </Select>

@@ -24,11 +24,13 @@ class ClassService {
             classes.map(async (classData) => {
                 const teacher = teachers.find((t) => t.id === classData.teacherId);
                 const department = departments.find((d) => d.id === classData.facultyId);
+                const studentCount = await userModel.count({ where: { classId: classData.id } });
 
                 return {
                     ...classData.dataValues, // Lấy dataValues để tránh metadata của Sequelize
                     teacherName: teacher ? teacher.fullName : null,
                     departmentName: department ? department.departmentName : null,
+                    studentCount,
                 };
             }),
         );

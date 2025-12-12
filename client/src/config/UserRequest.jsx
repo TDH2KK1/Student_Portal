@@ -52,3 +52,8 @@ export const requestUpdateTeacher = async (id, data) => {
     const res = await request.put(`${apiUser}/update-teacher/${id}`, data);
     return res.data;
 };
+
+export const requestUpdateProfile = async (data) => {
+    const res = await apiClient.put(`${apiUser}/profile`, data);
+    return res.data;
+};

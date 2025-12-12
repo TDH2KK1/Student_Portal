@@ -5,6 +5,7 @@ import {
     Building2,
     Users,
     UserCheck,
+    UserCog,
     GraduationCap,
     BookOpen,
     Library,
@@ -65,6 +66,11 @@ function Sidebar() {
             title: 'Quản lý giảng viên',
             icon: UserCheck,
             path: '/admin/teachers',
+        },
+        {
+            title: 'Quản lý nhân viên',
+            icon: UserCog,
+            path: '/admin/staff',
         },
     ];
 
