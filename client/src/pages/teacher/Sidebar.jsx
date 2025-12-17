@@ -40,6 +40,11 @@ function Sidebar() {
             path: '/teacher/grades',
         },
         {
+            title: 'Điểm danh',
+            icon: ClipboardList,
+            path: '/teacher/attendance',
+        },
+        {
             title: 'Thông tin cá nhân',
             icon: UserCircle,
             path: '/teacher/profile',

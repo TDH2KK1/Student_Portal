@@ -12,6 +12,7 @@ const StudentOpenCourses = require('./studentOpenCourses.model');
 const ClassSchedules = require('./classSchedules.model');
 const Schedule = require('./schedule.model');
 const ApiKey = require('./apiKey.model');
+const Attendance = require('./attendance.model');
 
 // ============================================================================
 // ĐỊNH NGHĨA CÁC MỐI QUAN HỆ GIỮA CÁC BẢNG (THEO SƠ ĐỒ DATABASE)
@@ -250,6 +251,18 @@ Schedule.belongsTo(OpenCourse, {
     as: 'openCourse',
 });
 
+// ============ 8. ATTENDANCE (ĐIỂM DANH) ============
+// StudentOpenCourses (1) -> Attendance (n) - Một sinh viên đăng ký môn có nhiều bản ghi điểm danh
+StudentOpenCourses.hasMany(Attendance, {
+    foreignKey: 'studentOpenCourseId',
+    as: 'attendanceRecords',
+    onDelete: 'CASCADE',
+});
+Attendance.belongsTo(StudentOpenCourses, {
+    foreignKey: 'studentOpenCourseId',
+    as: 'studentOpenCourse',
+});
+
 // ============================================================================
 // EXPORT TẤT CẢ MODELS ĐỂ SỬ DỤNG TRONG TOÀN BỘ DỰ ÁN
 // ============================================================================
@@ -265,4 +278,5 @@ module.exports = {
     ClassSchedules,
     Schedule,
     ApiKey,
+    Attendance,
 };
