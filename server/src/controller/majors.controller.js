@@ -12,10 +12,12 @@ class MajorsController {
     }
 
     async getMajors(req, res) {
-        const majors = await MajorsService.getMajors();
+        const { page = 1, limit = 10, search = '' } = req.query;
+        const result = await MajorsService.getMajors({ page, limit, search });
         new OK({
             message: 'Lấy danh sách ngành học thành công',
-            metadata: majors,
+            metadata: result.data,
+            pagination: result.pagination,
         }).send(res);
     }
 

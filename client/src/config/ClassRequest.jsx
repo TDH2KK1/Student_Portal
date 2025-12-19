@@ -8,8 +8,10 @@ export const requestCreateClass = async (data) => {
     return res.data;
 };
 
-export const requestGetClasses = async () => {
-    const res = await apiClient.get(`${apiClass}/list`);
+export const requestGetClasses = async ({ page = 1, limit = 10, search = '' } = {}) => {
+    const res = await apiClient.get(`${apiClass}/list`, {
+        params: { page, limit, search },
+    });
     return res.data;
 };
 

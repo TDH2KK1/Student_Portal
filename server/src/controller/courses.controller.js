@@ -20,10 +20,12 @@ class CoursesController {
     }
 
     async getCourses(req, res) {
-        const courses = await CoursesService.getCourses();
+        const { page = 1, limit = 10, search = '' } = req.query;
+        const result = await CoursesService.getCourses({ page, limit, search });
         new OK({
             message: 'Lấy danh sách khóa học thành công',
-            metadata: courses,
+            metadata: result.data,
+            pagination: result.pagination,
         }).send(res);
     }
 

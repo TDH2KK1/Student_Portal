@@ -11,10 +11,12 @@ class DepartmentsController {
         }).send(res);
     }
     async getDepartments(req, res) {
-        const departments = await DepartmentService.getDepartments();
+        const { page = 1, limit = 10, search = '' } = req.query;
+        const result = await DepartmentService.getDepartments({ page, limit, search });
         new OK({
             message: 'Lấy danh sách khoa thành công',
-            metadata: departments,
+            metadata: result.data,
+            pagination: result.pagination,
         }).send(res);
     }
     async updateDepartment(req, res) {

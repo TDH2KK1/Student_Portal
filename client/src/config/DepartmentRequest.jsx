@@ -8,8 +8,10 @@ export const requestCreateDepartment = async (data) => {
     return res.data;
 };
 
-export const requestGetDepartments = async () => {
-    const res = await apiClient.get(`${apiDepartment}/list`);
+export const requestGetDepartments = async ({ page = 1, limit = 10, search = '' } = {}) => {
+    const res = await apiClient.get(`${apiDepartment}/list`, {
+        params: { page, limit, search },
+    });
     return res.data;
 };
 

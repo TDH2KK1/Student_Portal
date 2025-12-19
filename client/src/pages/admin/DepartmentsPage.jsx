@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Building2, Plus, Search, Edit2, Trash2, X } from 'lucide-react';
-import { Table, Button, Input, Modal, Form, message } from 'antd';
+import { useState, useEffect, useCallback } from 'react';
+import { Building2, Plus, Search, Edit2, Trash2, X, AlertTriangle } from 'lucide-react';
+import { Table, Button, Input, Modal, Form, message, Tooltip, Tag } from 'antd';
 import {
     requestCreateDepartment,
     requestDeleteDepartment,
@@ -16,20 +16,44 @@ function DepartmentsPage() {
     const [loading, setLoading] = useState(false);
     const [form] = Form.useForm();
 
-    useEffect(() => {
-        fetchDepartments();
-    }, []);
+    // Pagination state
+    const [pagination, setPagination] = useState({
+        current: 1,
+        pageSize: 10,
+        total: 0,
+    });
 
-    const fetchDepartments = async () => {
+    const fetchDepartments = useCallback(async (page = 1, limit = 10, search = '') => {
         setLoading(true);
         try {
-            const res = await requestGetDepartments();
+            const res = await requestGetDepartments({ page, limit, search });
             setDepartments(res.metadata);
+            setPagination({
+                current: res.pagination.page,
+                pageSize: res.pagination.limit,
+                total: res.pagination.total,
+            });
             setLoading(false);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách khoa');
+            console.log(error);
             setLoading(false);
         }
+    }, []);
+
+    useEffect(() => {
+        fetchDepartments();
+    }, [fetchDepartments]);
+
+    // Debounce search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchDepartments(1, pagination.pageSize, searchText);
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchText]);
+
+    const handleTableChange = (paginationConfig) => {
+        fetchDepartments(paginationConfig.current, paginationConfig.pageSize, searchText);
     };
 
     const columns = [
@@ -53,6 +77,41 @@ function DepartmentsPage() {
             render: (text) => <span className="text-gray-600 text-sm">{text || 'Chưa có mô tả'}</span>,
         },
         {
+            title: 'Dữ liệu liên quan',
+            key: 'relations',
+            width: 200,
+            render: (_, record) => {
+                const relations = record.relations || {};
+                const totalRelations =
+                    (relations.majors || 0) +
+                    (relations.classes || 0) +
+                    (relations.users || 0) +
+                    (relations.courses || 0);
+
+                if (totalRelations === 0) {
+                    return <Tag color="green">Không có</Tag>;
+                }
+
+                return (
+                    <Tooltip
+                        title={
+                            <div>
+                                <p>Ngành học: {relations.majors || 0}</p>
+                                <p>Lớp học: {relations.classes || 0}</p>
+                                <p>Người dùng: {relations.users || 0}</p>
+                                <p>Môn học: {relations.courses || 0}</p>
+                            </div>
+                        }
+                    >
+                        <Tag color="orange" className="cursor-pointer">
+                            <AlertTriangle size={12} className="inline mr-1" />
+                            {totalRelations} liên kết
+                        </Tag>
+                    </Tooltip>
+                );
+            },
+        },
+        {
             title: 'Thao tác',
             key: 'actions',
             width: 120,
@@ -64,12 +123,19 @@ function DepartmentsPage() {
                     >
                         <Edit2 size={16} className="text-blue-500" />
                     </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
+                    <Tooltip title={!record.canDelete ? 'Không thể xóa vì có dữ liệu liên quan' : 'Xóa khoa'}>
+                        <button
+                            className={`p-2 rounded-lg transition-colors ${
+                                record.canDelete
+                                    ? 'hover:bg-red-50 cursor-pointer'
+                                    : 'opacity-50 cursor-not-allowed bg-gray-100'
+                            }`}
+                            onClick={() => record.canDelete && handleDelete(record)}
+                            disabled={!record.canDelete}
+                        >
+                            <Trash2 size={16} className={record.canDelete ? 'text-red-500' : 'text-gray-400'} />
+                        </button>
+                    </Tooltip>
                 </div>
             ),
         },
@@ -86,6 +152,11 @@ function DepartmentsPage() {
     };
 
     const handleDelete = (record) => {
+        if (!record.canDelete) {
+            message.warning('Không thể xóa khoa này vì có dữ liệu liên quan!');
+            return;
+        }
+
         Modal.confirm({
             title: 'Xác nhận xóa',
             content: `Bạn có chắc chắn muốn xóa khoa "${record.departmentName}"?`,
@@ -99,9 +170,9 @@ function DepartmentsPage() {
                     await requestDeleteDepartment(record.id);
 
                     message.success('Xóa khoa thành công!');
-                    fetchDepartments();
+                    fetchDepartments(pagination.current, pagination.pageSize, searchText);
                 } catch (error) {
-                    message.error('Lỗi khi xóa khoa');
+                    message.error(error.response?.data?.message || 'Lỗi khi xóa khoa');
                 }
             },
         });
@@ -128,7 +199,7 @@ function DepartmentsPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingDepartment(null);
-                    fetchDepartments();
+                    fetchDepartments(pagination.current, pagination.pageSize, searchText);
                 } catch (error) {
                     message.error(editingDepartment ? 'Lỗi khi cập nhật khoa' : 'Lỗi khi thêm khoa');
                 }
@@ -143,12 +214,6 @@ function DepartmentsPage() {
         form.resetFields();
         setEditingDepartment(null);
     };
-
-    const filteredDepartments = departments.filter(
-        (dept) =>
-            dept.departmentCode.toLowerCase().includes(searchText.toLowerCase()) ||
-            dept.departmentName.toLowerCase().includes(searchText.toLowerCase()),
-    );
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -171,6 +236,7 @@ function DepartmentsPage() {
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
                             className="rounded-xl"
+                            allowClear
                         />
                     </div>
                     <Button
@@ -195,14 +261,18 @@ function DepartmentsPage() {
             <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
                 <Table
                     columns={columns}
-                    dataSource={filteredDepartments}
+                    dataSource={departments}
                     loading={loading}
                     rowKey="id"
                     pagination={{
-                        pageSize: 10,
+                        current: pagination.current,
+                        pageSize: pagination.pageSize,
+                        total: pagination.total,
                         showSizeChanger: true,
                         showTotal: (total) => `Tổng ${total} khoa`,
+                        pageSizeOptions: ['10', '20', '50'],
                     }}
+                    onChange={handleTableChange}
                     className="custom-table"
                 />
             </div>

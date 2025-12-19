@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { BookOpen, Plus, Search, Edit2, Trash2, Award } from 'lucide-react';
-import { Table, Button, Input, Modal, Form, Select, InputNumber, message, Tag } from 'antd';
+import { BookOpen, Plus, Search, Edit2, Trash2, Award, AlertTriangle } from 'lucide-react';
+import { Table, Button, Input, Modal, Form, Select, InputNumber, message, Tag, Tooltip } from 'antd';
 
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import { requestGetMajors } from '../../config/MajorsRequest';
@@ -46,7 +46,7 @@ function CoursesPage() {
             setDepartments(res.metadata);
             setLoading(false);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách khoa');
+            console.log(error);
             setLoading(false);
         }
     };
@@ -124,10 +124,26 @@ function CoursesPage() {
             ),
         },
         {
-            title: 'Mô tả',
-            dataIndex: 'description',
-            key: 'description',
-            render: (text) => <span className="text-gray-600 text-sm">{text || 'Chưa có mô tả'}</span>,
+            title: 'Học phần mở',
+            key: 'relations',
+            width: 120,
+            align: 'center',
+            render: (_, record) => {
+                const openCourses = record.relations?.openCourses || 0;
+
+                if (openCourses === 0) {
+                    return <Tag color="green">0</Tag>;
+                }
+
+                return (
+                    <Tooltip title={`Có ${openCourses} học phần mở từ môn này`}>
+                        <Tag color="orange" className="cursor-pointer">
+                            <AlertTriangle size={12} className="inline mr-1" />
+                            {openCourses}
+                        </Tag>
+                    </Tooltip>
+                );
+            },
         },
         {
             title: 'Thao tác',
@@ -142,12 +158,19 @@ function CoursesPage() {
                     >
                         <Edit2 size={16} className="text-blue-500" />
                     </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
+                    <Tooltip title={!record.canDelete ? 'Không thể xóa vì có học phần mở liên quan' : 'Xóa môn học'}>
+                        <button
+                            className={`p-2 rounded-lg transition-colors ${
+                                record.canDelete
+                                    ? 'hover:bg-red-50 cursor-pointer'
+                                    : 'opacity-50 cursor-not-allowed bg-gray-100'
+                            }`}
+                            onClick={() => record.canDelete && handleDelete(record)}
+                            disabled={!record.canDelete}
+                        >
+                            <Trash2 size={16} className={record.canDelete ? 'text-red-500' : 'text-gray-400'} />
+                        </button>
+                    </Tooltip>
                 </div>
             ),
         },
@@ -171,6 +194,11 @@ function CoursesPage() {
     };
 
     const handleDelete = (record) => {
+        if (!record.canDelete) {
+            message.warning('Không thể xóa môn học này vì có học phần mở liên quan!');
+            return;
+        }
+
         Modal.confirm({
             title: 'Xác nhận xóa',
             content: `Bạn có chắc chắn muốn xóa môn học "${record.courseName}"?`,
@@ -181,13 +209,12 @@ function CoursesPage() {
             },
             onOk: async () => {
                 try {
-                    // TODO: Call delete API
                     await requestDeleteCourse(record.id);
 
                     message.success('Xóa môn học thành công!');
                     fetchCourses();
                 } catch (error) {
-                    message.error('Lỗi khi xóa môn học');
+                    message.error(error.response?.data?.message || 'Lỗi khi xóa môn học');
                 }
             },
         });

@@ -11,10 +11,12 @@ class ClassController {
         }).send(res);
     }
     async getClasses(req, res) {
-        const classes = await ClassService.getClasses();
+        const { page = 1, limit = 10, search = '' } = req.query;
+        const result = await ClassService.getClasses({ page, limit, search });
         new OK({
             message: 'Lấy danh sách lớp thành công',
-            metadata: classes,
+            metadata: result.data,
+            pagination: result.pagination,
         }).send(res);
     }
 

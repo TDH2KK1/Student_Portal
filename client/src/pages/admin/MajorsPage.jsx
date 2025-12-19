@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { GraduationCap, Plus, Search, Edit2, Trash2 } from 'lucide-react';
-import { Table, Button, Input, Modal, Form, Select, message } from 'antd';
+import { useState, useEffect, useCallback } from 'react';
+import { GraduationCap, Plus, Search, Edit2, Trash2, AlertTriangle } from 'lucide-react';
+import { Table, Button, Input, Modal, Form, Select, message, Tooltip, Tag } from 'antd';
 import {
     requestCreateMajor,
     requestDeleteMajor,
@@ -18,30 +18,54 @@ function MajorsPage() {
     const [loading, setLoading] = useState(false);
     const [form] = Form.useForm();
 
-    useEffect(() => {
-        fetchMajors();
-        fetchDepartments();
-    }, []);
+    // Pagination state
+    const [pagination, setPagination] = useState({
+        current: 1,
+        pageSize: 10,
+        total: 0,
+    });
 
-    const fetchMajors = async () => {
+    const fetchMajors = useCallback(async (page = 1, limit = 10, search = '') => {
         setLoading(true);
         try {
-            const res = await requestGetMajors();
+            const res = await requestGetMajors({ page, limit, search });
             setMajors(res.metadata);
+            setPagination({
+                current: res.pagination.page,
+                pageSize: res.pagination.limit,
+                total: res.pagination.total,
+            });
             setLoading(false);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách ngành học');
+            console.log(error);
             setLoading(false);
         }
-    };
+    }, []);
 
     const fetchDepartments = async () => {
         try {
-            const res = await requestGetDepartments();
+            const res = await requestGetDepartments({ limit: 1000 });
             setDepartments(res.metadata);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách khoa');
+            console.log(error);
         }
+    };
+
+    useEffect(() => {
+        fetchMajors();
+        fetchDepartments();
+    }, [fetchMajors]);
+
+    // Debounce search
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchMajors(1, pagination.pageSize, searchText);
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchText]);
+
+    const handleTableChange = (paginationConfig) => {
+        fetchMajors(paginationConfig.current, paginationConfig.pageSize, searchText);
     };
 
     const columns = [
@@ -72,6 +96,36 @@ function MajorsPage() {
             render: (text) => <span className="text-gray-600 text-sm">{text || 'Chưa có mô tả'}</span>,
         },
         {
+            title: 'Dữ liệu liên quan',
+            key: 'relations',
+            width: 180,
+            render: (_, record) => {
+                const relations = record.relations || {};
+                const totalRelations = (relations.courses || 0) + (relations.users || 0) + (relations.openCourses || 0);
+
+                if (totalRelations === 0) {
+                    return <Tag color="green">Không có</Tag>;
+                }
+
+                return (
+                    <Tooltip
+                        title={
+                            <div>
+                                <p>Môn học: {relations.courses || 0}</p>
+                                <p>Người dùng: {relations.users || 0}</p>
+                                <p>Học phần mở: {relations.openCourses || 0}</p>
+                            </div>
+                        }
+                    >
+                        <Tag color="orange" className="cursor-pointer">
+                            <AlertTriangle size={12} className="inline mr-1" />
+                            {totalRelations} liên kết
+                        </Tag>
+                    </Tooltip>
+                );
+            },
+        },
+        {
             title: 'Thao tác',
             key: 'actions',
             width: 120,
@@ -83,12 +137,19 @@ function MajorsPage() {
                     >
                         <Edit2 size={16} className="text-blue-500" />
                     </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
+                    <Tooltip title={!record.canDelete ? 'Không thể xóa vì có dữ liệu liên quan' : 'Xóa ngành'}>
+                        <button
+                            className={`p-2 rounded-lg transition-colors ${
+                                record.canDelete
+                                    ? 'hover:bg-red-50 cursor-pointer'
+                                    : 'opacity-50 cursor-not-allowed bg-gray-100'
+                            }`}
+                            onClick={() => record.canDelete && handleDelete(record)}
+                            disabled={!record.canDelete}
+                        >
+                            <Trash2 size={16} className={record.canDelete ? 'text-red-500' : 'text-gray-400'} />
+                        </button>
+                    </Tooltip>
                 </div>
             ),
         },
@@ -106,6 +167,11 @@ function MajorsPage() {
     };
 
     const handleDelete = (record) => {
+        if (!record.canDelete) {
+            message.warning('Không thể xóa ngành này vì có dữ liệu liên quan!');
+            return;
+        }
+
         Modal.confirm({
             title: 'Xác nhận xóa',
             content: `Bạn có chắc chắn muốn xóa ngành "${record.majorName}"?`,
@@ -119,9 +185,9 @@ function MajorsPage() {
                     await requestDeleteMajor(record.id);
 
                     message.success('Xóa ngành thành công!');
-                    fetchMajors();
+                    fetchMajors(pagination.current, pagination.pageSize, searchText);
                 } catch (error) {
-                    message.error('Lỗi khi xóa ngành');
+                    message.error(error.response?.data?.message || 'Lỗi khi xóa ngành');
                 }
             },
         });
@@ -148,7 +214,7 @@ function MajorsPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingMajor(null);
-                    fetchMajors();
+                    fetchMajors(pagination.current, pagination.pageSize, searchText);
                 } catch (error) {
                     message.error(editingMajor ? 'Lỗi khi cập nhật ngành' : 'Lỗi khi thêm ngành');
                 }
@@ -164,13 +230,6 @@ function MajorsPage() {
         setEditingMajor(null);
     };
 
-    const filteredMajors = majors.filter(
-        (major) =>
-            major.majorCode.toLowerCase().includes(searchText.toLowerCase()) ||
-            major.majorName.toLowerCase().includes(searchText.toLowerCase()) ||
-            major.departmentName.toLowerCase().includes(searchText.toLowerCase()),
-    );
-
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
             {/* Header */}
@@ -183,20 +242,16 @@ function MajorsPage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
                     <p className="text-gray-600 text-sm mb-1">Tổng số ngành</p>
                     <p className="text-3xl font-bold" style={{ color: '#a11c2d' }}>
-                        {majors.length}
+                        {pagination.total}
                     </p>
                 </div>
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-                    <p className="text-gray-600 text-sm mb-1">Đang hoạt động</p>
-                    <p className="text-3xl font-bold text-green-600">{majors.length}</p>
-                </div>
-                <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-                    <p className="text-gray-600 text-sm mb-1">Kết quả tìm kiếm</p>
-                    <p className="text-3xl font-bold text-blue-600">{filteredMajors.length}</p>
+                    <p className="text-gray-600 text-sm mb-1">Đang hiển thị</p>
+                    <p className="text-3xl font-bold text-blue-600">{majors.length}</p>
                 </div>
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
                     <p className="text-gray-600 text-sm mb-1">Số khoa</p>
@@ -212,11 +267,12 @@ function MajorsPage() {
                     <div className="flex-1 max-w-md">
                         <Input
                             prefix={<Search size={18} className="text-gray-400" />}
-                            placeholder="Tìm kiếm theo mã ngành, tên ngành hoặc khoa..."
+                            placeholder="Tìm kiếm theo mã ngành hoặc tên ngành..."
                             size="large"
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
                             className="rounded-xl"
+                            allowClear
                         />
                     </div>
                     <Button
@@ -241,14 +297,18 @@ function MajorsPage() {
             <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                 <Table
                     columns={columns}
-                    dataSource={filteredMajors}
+                    dataSource={majors}
                     loading={loading}
                     rowKey="id"
                     pagination={{
-                        pageSize: 10,
+                        current: pagination.current,
+                        pageSize: pagination.pageSize,
+                        total: pagination.total,
                         showSizeChanger: true,
                         showTotal: (total) => `Tổng ${total} ngành`,
+                        pageSizeOptions: ['10', '20', '50'],
                     }}
+                    onChange={handleTableChange}
                     className="custom-table"
                 />
             </div>

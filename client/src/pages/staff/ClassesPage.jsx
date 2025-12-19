@@ -43,7 +43,7 @@ function ClassesPage() {
             const res = await requestGetDepartments();
             setDepartments(res.metadata);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách khoa');
+            console.log(error);
         }
     };
 

@@ -8,8 +8,10 @@ export const requestCreateMajor = async (data) => {
     return res.data;
 };
 
-export const requestGetMajors = async () => {
-    const res = await apiClient.get(`${apiMajors}/list`);
+export const requestGetMajors = async ({ page = 1, limit = 10, search = '' } = {}) => {
+    const res = await apiClient.get(`${apiMajors}/list`, {
+        params: { page, limit, search },
+    });
     return res.data;
 };
 

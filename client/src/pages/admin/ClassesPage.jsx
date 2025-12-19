@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { GraduationCap, Plus, Search, Edit2, Trash2, Users } from 'lucide-react';
-import { Table, Button, Input, Modal, Form, Select, message } from 'antd';
+import { GraduationCap, Plus, Search, Edit2, Trash2, Users, AlertTriangle } from 'lucide-react';
+import { Table, Button, Input, Modal, Form, Select, message, Tooltip, Tag } from 'antd';
 import { requestGetTeacher } from '../../config/UserRequest';
 import { requestGetDepartments } from '../../config/DepartmentRequest';
 import {
@@ -43,7 +43,7 @@ function ClassesPage() {
             const res = await requestGetDepartments();
             setDepartments(res.metadata);
         } catch (error) {
-            message.error('Lỗi khi tải danh sách khoa');
+            console.log(error);
         }
     };
 
@@ -91,10 +91,15 @@ function ClassesPage() {
             key: 'studentCount',
             width: 130,
             align: 'center',
-            render: (count) => (
+            render: (count, record) => (
                 <div className="flex items-center justify-center gap-2">
                     <Users size={16} className="text-gray-500" />
                     <span className="font-semibold">{count || 0}</span>
+                    {!record.canDelete && count > 0 && (
+                        <Tooltip title="Có sinh viên trong lớp, không thể xóa">
+                            <AlertTriangle size={14} className="text-orange-500" />
+                        </Tooltip>
+                    )}
                 </div>
             ),
         },
@@ -111,12 +116,19 @@ function ClassesPage() {
                     >
                         <Edit2 size={16} className="text-blue-500" />
                     </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
+                    <Tooltip title={!record.canDelete ? 'Không thể xóa vì có sinh viên trong lớp' : 'Xóa lớp'}>
+                        <button
+                            className={`p-2 rounded-lg transition-colors ${
+                                record.canDelete
+                                    ? 'hover:bg-red-50 cursor-pointer'
+                                    : 'opacity-50 cursor-not-allowed bg-gray-100'
+                            }`}
+                            onClick={() => record.canDelete && handleDelete(record)}
+                            disabled={!record.canDelete}
+                        >
+                            <Trash2 size={16} className={record.canDelete ? 'text-red-500' : 'text-gray-400'} />
+                        </button>
+                    </Tooltip>
                 </div>
             ),
         },
@@ -134,6 +146,11 @@ function ClassesPage() {
     };
 
     const handleDelete = (record) => {
+        if (!record.canDelete) {
+            message.warning('Không thể xóa lớp này vì có sinh viên trong lớp!');
+            return;
+        }
+
         Modal.confirm({
             title: 'Xác nhận xóa',
             content: `Bạn có chắc chắn muốn xóa lớp "${record.className}"?`,
@@ -144,13 +161,12 @@ function ClassesPage() {
             },
             onOk: async () => {
                 try {
-                    // TODO: Call delete API
                     await requestDeleteClass(record.id);
 
                     message.success('Xóa lớp thành công!');
                     fetchClasses();
                 } catch (error) {
-                    message.error('Lỗi khi xóa lớp');
+                    message.error(error.response?.data?.message || 'Lỗi khi xóa lớp');
                 }
             },
         });

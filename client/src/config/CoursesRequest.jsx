@@ -8,8 +8,10 @@ export const requestCreateCourse = async (data) => {
     return res.data;
 };
 
-export const requestGetCourses = async () => {
-    const res = await apiClient.get(`${apiCourses}/list`);
+export const requestGetCourses = async ({ page = 1, limit = 10, search = '' } = {}) => {
+    const res = await apiClient.get(`${apiCourses}/list`, {
+        params: { page, limit, search },
+    });
     return res.data;
 };
 
