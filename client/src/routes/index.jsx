@@ -1,5 +1,7 @@
 import App from '../App';
 import LoginPage from '../pages/LoginPage';
+import PublicHomePage from '../pages/public/HomePage';
+import ContactPage from '../pages/public/ContactPage';
 import {
     AdminLayout,
     HomePage as AdminHomePage,
@@ -48,6 +50,16 @@ export const routes = [
     {
         path: '/',
         element: <App />,
+        children: [
+            {
+                index: true,
+                element: <PublicHomePage />,
+            },
+            {
+                path: 'contact',
+                element: <ContactPage />,
+            },
+        ],
     },
     {
         path: '/login',

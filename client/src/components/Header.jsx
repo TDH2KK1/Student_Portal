@@ -70,12 +70,12 @@ function Header() {
                 {/* Navigation Links */}
                 <div className="max-w-7xl mx-auto mt-4">
                     <nav className="flex justify-center space-x-8">
-                        <a
-                            href="#"
+                        <Link
+                            to="/"
                             className="text-white hover:text-yellow-300 transition-colors uppercase text-sm font-medium"
                         >
                             TRANG CHỦ
-                        </a>
+                        </Link>
                         <a
                             href="#"
                             className="text-white hover:text-yellow-300 transition-colors uppercase text-sm font-medium"
@@ -94,12 +94,12 @@ function Header() {
                         >
                             CỔNG THÔNG TIN
                         </a>
-                        <a
-                            href="#"
+                        <Link
+                            to="/contact"
                             className="text-white hover:text-yellow-300 transition-colors uppercase text-sm font-medium"
                         >
                             LIÊN HỆ VÀ PHẢN HỒI
-                        </a>
+                        </Link>
                     </nav>
                 </div>
             </div>
