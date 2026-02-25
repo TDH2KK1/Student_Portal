@@ -9,15 +9,48 @@ const XLSX = require('xlsx');
 
 class TeacherService {
     async getCourseOfTeacher(teacherId) {
-        const courses = await openCourseModel.findAll({ where: { teacherId } });
+        const courses = await openCourseModel.findAll({ where: { teacherId }, order: [['createdAt', 'ASC']] });
 
         console.log(`📚 Found ${courses.length} openCourses for teacher ${teacherId}`);
+
+        // Map schedule.dayOfWeek (VN string) -> number convention (0=Sun..6=Sat)
+        const dayStringToNumber = {
+            'Chủ nhật': 0,
+            'Thứ 2': 1,
+            'Thứ 3': 2,
+            'Thứ 4': 3,
+            'Thứ 5': 4,
+            'Thứ 6': 5,
+            'Thứ 7': 6,
+        };
 
         const data = await Promise.all(
             courses.map(async (course) => {
                 const courseData = await courseModel.findOne({ where: { id: course.courseId } });
+
+                // Get schedules of this openCourse to derive dayOfWeek array for FE
+                const schedules = await scheduleModel.findAll({
+                    where: { openCourseId: course.id },
+                    attributes: ['dayOfWeek', 'startDate', 'endDate'],
+                    order: [
+                        ['dayOfWeek', 'ASC'],
+                        ['startTime', 'ASC'],
+                    ],
+                });
+
+                const dayOfWeek = Array.from(
+                    new Set(schedules.map((s) => dayStringToNumber[s.dayOfWeek]).filter((v) => v !== undefined)),
+                ).sort((a, b) => a - b);
+
+                // Prefer schedule date range if present, fallback to openCourse start/end
+                const startDateSchedule = schedules.length > 0 ? schedules[0].startDate : course.startDate;
+                const endDateSchedule = schedules.length > 0 ? schedules[0].endDate : course.endDate;
+
                 const result = {
                     ...course.dataValues,
+                    startDateSchedule,
+                    endDateSchedule,
+                    dayOfWeek,
                     courseName: courseData?.courseName || 'N/A',
                     courseCode: courseData?.courseCode || 'N/A',
                 };
@@ -223,77 +256,104 @@ class TeacherService {
 
         // Tính điểm tổng kết
         const { attendanceScore, midtermScore, finalScore } = gradeData;
-        const totalScore =
-            ((attendanceScore || 0) / 10) * 10 + ((midtermScore || 0) / 10) * 30 + ((finalScore || 0) / 10) * 60;
+        const a = typeof attendanceScore === 'number' ? attendanceScore : 0;
+        const m = typeof midtermScore === 'number' ? midtermScore : 0;
+        const f = typeof finalScore === 'number' ? finalScore : 0;
+        const totalScore = Math.round((a * 0.1 + m * 0.3 + f * 0.6) * 100) / 100;
 
         // Cập nhật điểm
         await studentCourse.update({
             attendanceScore: attendanceScore || null,
             midtermScore: midtermScore || null,
             finalScore: finalScore || null,
-            totalScore: totalScore || null,
+            totalScore: totalScore,
+            score: totalScore,
         });
 
         return studentCourse;
     }
 
     async bulkUpdateGrades(teacherId, openCourseId, gradesData) {
-        // Kiểm tra giảng viên có dạy học phần này không
-        const openCourse = await openCourseModel.findOne({
-            where: { id: openCourseId, teacherId },
-        });
-
+        const openCourse = await openCourseModel.findOne({ where: { id: openCourseId, teacherId } });
         if (!openCourse) {
             throw new NotFoundError('Bạn không có quyền cập nhật điểm học phần này');
         }
 
-        const updatedGrades = [];
+        const results = [];
         const errors = [];
 
-        for (const gradeData of gradesData) {
+        for (const item of gradesData) {
             try {
-                // Tìm studentOpenCourse theo studentId và openCourseId
-                const studentCourse = await studentOpenCoursesModel.findOne({
-                    where: {
-                        studentId: gradeData.studentId,
-                        openCourseId: openCourseId,
-                    },
-                });
+                let studentCourse = null;
+
+                // Tìm theo studentCourseId nếu có (độ bền cao nhất)
+                if (item.studentCourseId) {
+                    studentCourse = await studentOpenCoursesModel.findByPk(item.studentCourseId);
+                }
+
+                // Fallback: tìm theo studentId + openCourseId
+                if (!studentCourse && item.studentId) {
+                    studentCourse = await studentOpenCoursesModel.findOne({
+                        where: { studentId: item.studentId, openCourseId },
+                    });
+                }
 
                 if (!studentCourse) {
                     errors.push({
-                        studentId: gradeData.studentId,
+                        studentId: item.studentId || null,
+                        studentCourseId: item.studentCourseId || null,
                         error: 'Không tìm thấy bản ghi đăng ký học phần',
                     });
                     continue;
                 }
 
-                // Tính điểm tổng kết (10% chuyên cần + 30% giữa kỳ + 60% cuối kỳ)
-                const { attendanceScore, midtermScore, finalScore } = gradeData;
-                const totalScore = (attendanceScore || 0) * 0.1 + (midtermScore || 0) * 0.3 + (finalScore || 0) * 0.6;
+                // Xác thực giảng viên có quyền với học phần của bản ghi
+                const scOpenCourse = await openCourseModel.findByPk(studentCourse.openCourseId);
+                if (!scOpenCourse || scOpenCourse.teacherId !== teacherId) {
+                    errors.push({
+                        studentId: item.studentId || null,
+                        studentCourseId: item.studentCourseId || null,
+                        error: 'Bạn không có quyền cập nhật điểm cho bản ghi này',
+                    });
+                    continue;
+                }
 
-                // Cập nhật điểm
+                // Chuẩn hóa điểm
+                const toNum = (v) => (v === null || v === undefined || v === '' ? undefined : parseFloat(v));
+                const attendance = toNum(item.attendanceScore);
+                const midterm = toNum(item.midtermScore);
+                const final = toNum(item.finalScore);
+
+                const a =
+                    attendance !== undefined && !isNaN(attendance) ? attendance : studentCourse.attendanceScore || 0;
+                const m = midterm !== undefined && !isNaN(midterm) ? midterm : studentCourse.midtermScore || 0;
+                const f = final !== undefined && !isNaN(final) ? final : studentCourse.finalScore || 0;
+
+                const total = Math.round((a * 0.1 + m * 0.3 + f * 0.6) * 100) / 100;
+
                 await studentCourse.update({
-                    attendanceScore: attendanceScore || 0,
-                    midtermScore: midtermScore || 0,
-                    finalScore: finalScore || 0,
-                    totalScore: Math.round(totalScore * 100) / 100, // Làm tròn 2 chữ số
+                    attendanceScore: attendance !== undefined ? attendance : studentCourse.attendanceScore ?? 0,
+                    midtermScore: midterm !== undefined ? midterm : studentCourse.midtermScore ?? 0,
+                    finalScore: final !== undefined ? final : studentCourse.finalScore ?? 0,
+                    totalScore: total,
+                    score: total,
                 });
 
-                updatedGrades.push(studentCourse);
-            } catch (error) {
+                results.push({ id: studentCourse.id, studentId: studentCourse.studentId, totalScore: total });
+            } catch (err) {
                 errors.push({
-                    studentId: gradeData.studentId,
-                    error: error.message,
+                    studentId: item.studentId || null,
+                    studentCourseId: item.studentCourseId || null,
+                    error: err.message,
                 });
             }
         }
 
         return {
-            successCount: updatedGrades.length,
+            successCount: results.length,
             errorCount: errors.length,
             total: gradesData.length,
-            success: updatedGrades,
+            success: results,
             errors,
         };
     }
@@ -319,7 +379,7 @@ class TeacherService {
             STT: index + 1,
             'Mã sinh viên': grade.studentCode,
             'Họ và tên': grade.fullName,
-            'Email': grade.email,
+            Email: grade.email,
             'Điểm chuyên cần (10%)': grade.attendanceScore || 0,
             'Điểm giữa kỳ (30%)': grade.midtermScore || 0,
             'Điểm cuối kỳ (60%)': grade.finalScore || 0,
@@ -333,7 +393,7 @@ class TeacherService {
 
         // Định dạng cột
         ws['!cols'] = [
-            { wch: 5 },  // STT
+            { wch: 5 }, // STT
             { wch: 15 }, // Mã SV
             { wch: 25 }, // Họ tên
             { wch: 30 }, // Email

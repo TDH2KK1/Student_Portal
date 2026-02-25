@@ -21,11 +21,11 @@ function MajorsPage() {
     // Pagination state
     const [pagination, setPagination] = useState({
         current: 1,
-        pageSize: 10,
+        pageSize: 5,
         total: 0,
     });
 
-    const fetchMajors = useCallback(async (page = 1, limit = 10, search = '') => {
+    const fetchMajors = useCallback(async (page = 1, limit = 5, search = '') => {
         setLoading(true);
         try {
             const res = await requestGetMajors({ page, limit, search });
@@ -214,13 +214,16 @@ function MajorsPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingMajor(null);
-                    fetchMajors(pagination.current, pagination.pageSize, searchText);
+                    const totalAfter = pagination.total + (editingMajor ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pagination.pageSize));
+                    setPagination((prev) => ({ ...prev, current: lastPageAfter, total: totalAfter }));
+                    fetchMajors(lastPageAfter, pagination.pageSize, searchText);
                 } catch (error) {
-                    message.error(editingMajor ? 'Lỗi khi cập nhật ngành' : 'Lỗi khi thêm ngành');
+                    message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })
             .catch((error) => {
-                console.log('Validation error:', error);
+                message.error('Vui lòng nhập đúng điều kiện');
             });
     };
 
@@ -304,9 +307,8 @@ function MajorsPage() {
                         current: pagination.current,
                         pageSize: pagination.pageSize,
                         total: pagination.total,
-                        showSizeChanger: true,
+                        showSizeChanger: false,
                         showTotal: (total) => `Tổng ${total} ngành`,
-                        pageSizeOptions: ['10', '20', '50'],
                     }}
                     onChange={handleTableChange}
                     className="custom-table"
@@ -374,7 +376,7 @@ function MajorsPage() {
                         <Select placeholder="Chọn khoa" size="large">
                             {departments.map((dept) => (
                                 <Select.Option key={dept.id} value={dept.id}>
-                                    {dept.departmentCode} - {dept.departmentName}
+                                    {dept.departmentName}
                                 </Select.Option>
                             ))}
                         </Select>

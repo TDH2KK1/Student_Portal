@@ -4,10 +4,17 @@ const statusCodes = require('./statusCodes');
 const reasonPhrases = require('./reasonPhrases');
 
 class SuccessResponse {
-    constructor({ message, statusCode = statusCodes.OK, reasonPhrasesCode = reasonPhrases.OK, metadata = {} }) {
+    constructor({
+        message,
+        statusCode = statusCodes.OK,
+        reasonPhrasesCode = reasonPhrases.OK,
+        metadata = {},
+        pagination = undefined,
+    }) {
         this.message = !message ? reasonPhrasesCode : message;
         this.statusCode = statusCode;
         this.metadata = metadata;
+        if (pagination !== undefined) this.pagination = pagination;
     }
 
     send(res, header = {}) {
@@ -16,14 +23,20 @@ class SuccessResponse {
 }
 
 class OK extends SuccessResponse {
-    constructor({ message, statusCode = statusCodes.OK, reasonPhrasesCode = reasonPhrases.OK, metadata }) {
-        super({ message, statusCode, reasonPhrasesCode, metadata });
+    constructor({ message, statusCode = statusCodes.OK, reasonPhrasesCode = reasonPhrases.OK, metadata, pagination }) {
+        super({ message, statusCode, reasonPhrasesCode, metadata, pagination });
     }
 }
 
 class Created extends SuccessResponse {
-    constructor({ message, statusCode = statusCodes.CREATED, reasonPhrasesCode = reasonPhrases.CREATED, metadata }) {
-        super({ message, statusCode, reasonPhrasesCode, metadata });
+    constructor({
+        message,
+        statusCode = statusCodes.CREATED,
+        reasonPhrasesCode = reasonPhrases.CREATED,
+        metadata,
+        pagination,
+    }) {
+        super({ message, statusCode, reasonPhrasesCode, metadata, pagination });
     }
 }
 

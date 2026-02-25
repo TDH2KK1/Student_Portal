@@ -19,18 +19,25 @@ function ClassesPage() {
     const [teachers, setTeachers] = useState([]);
     const [loading, setLoading] = useState(false);
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
+    const [serverTotal, setServerTotal] = useState(0);
 
     useEffect(() => {
-        fetchClasses();
+        fetchClasses(tablePage, pageSize, searchText);
         fetchDepartments();
         fetchTeachers();
     }, []);
 
-    const fetchClasses = async () => {
+    const fetchClasses = async (page = 1, limit = pageSize, search = '') => {
         setLoading(true);
         try {
-            const res = await requestGetClasses();
-            setClasses(res.metadata);
+            const res = await requestGetClasses({ page, limit, search });
+            setClasses(res.metadata || []);
+            const total = res.pagination?.total || (res.metadata || []).length;
+            setServerTotal(total);
+            const lastPage = Math.max(1, Math.ceil(total / limit));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách lớp học');
@@ -194,13 +201,16 @@ function ClassesPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingClass(null);
-                    fetchClasses();
+                    const totalAfter = serverTotal + (editingClass ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchClasses(lastPageAfter, pageSize, searchText);
                 } catch (error) {
-                    message.error(editingClass ? 'Lỗi khi cập nhật lớp' : 'Lỗi khi thêm lớp');
+                    message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })
-            .catch((error) => {
-                console.log('Validation error:', error);
+            .catch((err) => {
+                message.error('Vui lòng nhập đúng điều kiện');
             });
     };
 
@@ -246,7 +256,7 @@ function ClassesPage() {
                         <div>
                             <p className="text-gray-600 text-sm">Tổng số lớp</p>
                             <p className="text-3xl font-bold" style={{ color: '#a11c2d' }}>
-                                {classes.length}
+                                {serverTotal}
                             </p>
                         </div>
                     </div>
@@ -335,9 +345,15 @@ function ClassesPage() {
                     rowKey="id"
                     scroll={{ x: 1000 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: serverTotal,
                         showTotal: (total) => `Tổng ${total} lớp`,
+                        onChange: (page) => {
+                            setTablePage(page);
+                            fetchClasses(page, pageSize, searchText);
+                        },
                     }}
                     className="custom-table"
                 />

@@ -6,6 +6,21 @@ import { requestGetCourseOfTeacher } from '../../config/TeacherRequest';
 
 function MyCoursesPage() {
     const [courses, setCourses] = useState([]);
+    const getCurrentSemester = () => {
+        const m = dayjs().month() + 1;
+        if (m >= 2 && m <= 6) return 2;
+        if (m >= 7 && m <= 8) return 3;
+        return 1;
+    };
+
+    const deriveStatus = (course) => {
+        const now = dayjs();
+        const start = dayjs(course.startDateSchedule || course.startDate);
+        const end = dayjs(course.endDateSchedule || course.endDate);
+        if (start.isValid() && now.isBefore(start, 'day')) return 'upcoming';
+        if (end.isValid() && now.isAfter(end, 'day')) return 'ended';
+        return 'active';
+    };
 
     const fetchCourses = async () => {
         const res = await requestGetCourseOfTeacher();
@@ -89,9 +104,7 @@ function MyCoursesPage() {
                         </div>
                         <div>
                             <p className="text-gray-500 text-sm font-medium">Học kỳ hiện tại</p>
-                            <p className="text-3xl font-bold text-gray-800">
-                                {courses.length > 0 ? courses[0].semester : '-'}
-                            </p>
+                            <p className="text-3xl font-bold text-gray-800">{getCurrentSemester()}</p>
                         </div>
                     </div>
                 </div>
@@ -115,8 +128,14 @@ function MyCoursesPage() {
                                         <span className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-semibold">
                                             {course.courseCode}
                                         </span>
-                                        <span className="px-3 py-1 bg-green-100 text-green-700 rounded-lg text-xs font-semibold">
-                                            Đang dạy
+                                        <span
+                                            className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                                                deriveStatus(course) === 'active'
+                                                    ? 'bg-green-100 text-green-700'
+                                                    : 'bg-gray-100 text-gray-700'
+                                            }`}
+                                        >
+                                            {deriveStatus(course) === 'active' ? 'Đang dạy' : 'Chưa dạy'}
                                         </span>
                                     </div>
                                     <h3 className="text-xl font-bold text-gray-800 mb-1">{course.courseName}</h3>
@@ -146,20 +165,18 @@ function MyCoursesPage() {
                                     <Clock size={16} />
                                     <span
                                         className={`text-sm font-semibold ${
-                                            course.status === 'active'
+                                            deriveStatus(course) === 'active'
                                                 ? 'text-green-600'
-                                                : course.status === 'full'
-                                                ? 'text-red-600'
+                                                : deriveStatus(course) === 'upcoming'
+                                                ? 'text-blue-600'
                                                 : 'text-gray-600'
                                         }`}
                                     >
-                                        {course.status === 'active'
+                                        {deriveStatus(course) === 'active'
                                             ? 'Đang mở'
-                                            : course.status === 'full'
-                                            ? 'Đã đầy'
-                                            : course.status === 'upcoming'
+                                            : deriveStatus(course) === 'upcoming'
                                             ? 'Sắp mở'
-                                            : 'Đã kết thúc'}
+                                            : 'Không mở'}
                                     </span>
                                 </div>
                             </div>

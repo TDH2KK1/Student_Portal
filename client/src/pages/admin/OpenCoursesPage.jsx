@@ -26,6 +26,8 @@ function OpenCoursesPage() {
     const [loading, setLoading] = useState(false);
     const [selectedSemester, setSelectedSemester] = useState('all');
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
 
     useEffect(() => {
         fetchOpenCourses();
@@ -39,7 +41,10 @@ function OpenCoursesPage() {
         setLoading(true);
         try {
             const res = await requestGetOpenCourses();
-            setOpenCourses(res.metadata);
+            const sorted = (res.metadata || []).slice().sort((a, b) => a.id - b.id);
+            setOpenCourses(sorted);
+            const lastPage = Math.max(1, Math.ceil(sorted.length / pageSize));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách học phần mở');
@@ -117,10 +122,29 @@ function OpenCoursesPage() {
             case 'upcoming':
                 return 'Sắp mở';
             case 'ended':
-                return 'Đã kết thúc';
+                return 'Không mở';
             default:
                 return status;
         }
+    };
+
+    const getCurrentSemester = () => {
+        const m = dayjs().month() + 1; // 1-12
+        if (m >= 2 && m <= 6) return 2;
+        if (m >= 7 && m <= 8) return 3;
+        return 1; // 9-1
+    };
+
+    const deriveStatus = (record) => {
+        const currentStudents = Number(record.currentStudents || 0);
+        const isFull = record.maxStudents !== undefined && currentStudents >= Number(record.maxStudents);
+        if (isFull) return 'full';
+        const cur = getCurrentSemester();
+        const next = cur === 1 ? 2 : cur === 2 ? 3 : 1;
+        const sem = Number(record.semester);
+        if (sem === cur) return 'active';
+        if (sem === next) return 'upcoming';
+        return 'ended';
     };
 
     const columns = [
@@ -198,11 +222,14 @@ function OpenCoursesPage() {
             key: 'status',
             width: 120,
             align: 'center',
-            render: (status) => (
-                <Tag color={getStatusColor(status)} className="font-semibold">
-                    {getStatusText(status)}
-                </Tag>
-            ),
+            render: (_, record) => {
+                const status = deriveStatus(record);
+                return (
+                    <Tag color={getStatusColor(status)} className="font-semibold">
+                        {getStatusText(status)}
+                    </Tag>
+                );
+            },
         },
         {
             title: 'Thao tác',
@@ -301,13 +328,16 @@ function OpenCoursesPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingCourse(null);
-                    fetchOpenCourses();
+                    const totalAfter = openCourses.length + (editingCourse ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchOpenCourses();
                 } catch (error) {
-                    message.error(editingCourse ? 'Lỗi khi cập nhật học phần' : 'Lỗi khi thêm học phần');
+                    message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })
             .catch((error) => {
-                console.log('Validation error:', error);
+                message.error('Vui lòng nhập đúng điều kiện');
             });
     };
 
@@ -327,10 +357,19 @@ function OpenCoursesPage() {
         return matchesSearch && matchesSemester;
     });
 
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(filteredCourses.length / pageSize));
+        if (tablePage > maxPage) setTablePage(maxPage);
+    }, [pageSize, tablePage, filteredCourses.length]);
+
+    useEffect(() => {
+        setTablePage(1);
+    }, [searchText, selectedSemester]);
+
     // Calculate stats
-    const activeCount = openCourses.filter((c) => c.status === 'active').length;
-    const fullCount = openCourses.filter((c) => c.status === 'full').length;
-    const totalStudents = openCourses.reduce((sum, c) => sum + c.currentStudents, 0);
+    const activeCount = openCourses.filter((c) => deriveStatus(c) === 'active').length;
+    const fullCount = openCourses.filter((c) => deriveStatus(c) === 'full').length;
+    const totalStudents = openCourses.reduce((sum, c) => sum + (Number(c?.currentStudents) || 0), 0);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -430,7 +469,6 @@ function OpenCoursesPage() {
                             <Select.Option value="1">Học kỳ 1</Select.Option>
                             <Select.Option value="2">Học kỳ 2</Select.Option>
                             <Select.Option value="3">Học kỳ 3</Select.Option>
-                            <Select.Option value="4">Học kỳ 4</Select.Option>
                         </Select>
                     </div>
                     <Button
@@ -460,9 +498,12 @@ function OpenCoursesPage() {
                     rowKey="id"
                     scroll={{ x: 1400 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredCourses.length,
                         showTotal: (total) => `Tổng ${total} học phần`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />
@@ -513,7 +554,7 @@ function OpenCoursesPage() {
                         >
                             {courses.map((course) => (
                                 <Select.Option key={course.id} value={course.id}>
-                                    {course.courseCode} - {course.courseName}
+                                    {course.courseName}
                                 </Select.Option>
                             ))}
                         </Select>
@@ -534,7 +575,7 @@ function OpenCoursesPage() {
                             >
                                 {departments.map((dept) => (
                                     <Select.Option key={dept.id} value={dept.id}>
-                                        {dept.departmentCode} - {dept.departmentName}
+                                        {dept.departmentName}
                                     </Select.Option>
                                 ))}
                             </Select>
@@ -554,7 +595,7 @@ function OpenCoursesPage() {
                             >
                                 {filteredMajors.map((major) => (
                                     <Select.Option key={major.id} value={major.id}>
-                                        {major.majorCode} - {major.majorName}
+                                        {major.majorName}
                                     </Select.Option>
                                 ))}
                             </Select>
@@ -598,13 +639,7 @@ function OpenCoursesPage() {
                                 { type: 'number', min: 1, max: 200, message: 'Số SV từ 1-200!' },
                             ]}
                         >
-                            <InputNumber
-                                placeholder="VD: 50"
-                                size="large"
-                                style={{ width: '100%' }}
-                                min={1}
-                                max={200}
-                            />
+                            <InputNumber placeholder="VD: 200" size="large" style={{ width: '100%' }} />
                         </Form.Item>
                     </div>
 

@@ -13,8 +13,11 @@ class StatisticsService {
      * Get dashboard statistics overview
      */
     async getDashboardStats() {
-        // Đếm tổng số người dùng
-        const totalUsers = await modelUser.count();
+        // Đếm tổng số người dùng (không tính tài khoản admin hệ thống)
+        const adminRole = await modelRole.findOne({ where: { name: 'admin' } });
+        const totalUsers = await modelUser.count({
+            where: adminRole ? { roleId: { [Op.ne]: adminRole.id } } : {},
+        });
 
         // Đếm tổng số khoa
         const totalDepartments = await modelDepartment.count();

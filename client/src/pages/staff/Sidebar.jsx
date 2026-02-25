@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Users, GraduationCap, CalendarClock, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
+import { Users, GraduationCap, CalendarClock, ChevronLeft, ChevronRight, LogOut, User as UserIcon } from 'lucide-react';
 import { requestLogout } from '../../config/UserRequest';
+import { message } from 'antd';
 
 function Sidebar() {
     const [collapsed, setCollapsed] = useState(false);
@@ -21,6 +22,11 @@ function Sidebar() {
             title: 'Quản lý sinh viên',
             icon: Users,
             path: '/staff/students',
+        },
+        {
+            title: 'Thông tin cá nhân',
+            icon: UserIcon,
+            path: '/staff/profile',
         },
     ];
 
@@ -111,7 +117,9 @@ function Sidebar() {
             {/* Logout Button */}
             <div className="absolute bottom-6 left-0 right-0 px-3">
                 <button
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 w-full text-white text-opacity-80 hover:bg-white hover:bg-opacity-10"
+                    className="flex items-center gap-3 px-4 py-3 rounded-lg transition-all 
+                    duration-200 w-full text-white text-opacity-80 hover:bg-white 
+                    hover:bg-opacity-10 cursor-pointer"
                     onClick={handleLogout}
                 >
                     <LogOut size={20} strokeWidth={2} />

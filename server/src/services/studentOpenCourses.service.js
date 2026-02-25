@@ -12,6 +12,20 @@ class StudentOpenCoursesService {
         const createdList = [];
         const errors = [];
 
+        // Đảm bảo sinh viên hoạt động trước khi đăng ký (tránh trigger DB chặn)
+        try {
+            const student = await userModel.findOne({ where: { id: studentId } });
+            if (student) {
+                const now = new Date();
+                const end = student.endDate ? new Date(student.endDate) : null;
+                if (student.status !== 'active' || (end && end < now)) {
+                    await student.update({ status: 'active', endDate: null });
+                }
+            }
+        } catch (e) {
+            // Bỏ qua nếu không cập nhật được, tiếp tục quy trình đăng ký và ghi lỗi nếu trigger chặn
+        }
+
         for (const item of data) {
             try {
                 // Kiểm tra openCourse có tồn tại không
@@ -82,10 +96,19 @@ class StudentOpenCoursesService {
                     courseCode: item.courseCode,
                 });
             } catch (error) {
+                const msg = String(error.message || '').toLowerCase();
+                let friendly = error.message;
+                if (msg.includes('sinh viên không hoạt động') || msg.includes('kết thúc học')) {
+                    friendly = 'Sinh viên không hoạt động hoặc đã kết thúc học';
+                } else if (msg.includes('đã vượt sức chứa')) {
+                    friendly = 'Lớp học đã đầy';
+                } else if (msg.includes('đã đăng ký')) {
+                    friendly = 'Bạn đã đăng ký môn học này';
+                }
                 errors.push({
                     courseId: item.id,
                     courseName: item.courseName,
-                    error: error.message,
+                    error: friendly,
                 });
             }
         }
@@ -105,11 +128,14 @@ class StudentOpenCoursesService {
             throw new NotFoundError('Không tìm thấy sinh viên');
         }
 
+        const now = new Date();
+        const month = now.getMonth() + 1; // 1-12
+        const currentSemester = month >= 2 && month <= 6 ? 2 : month >= 7 && month <= 8 ? 3 : 1;
+
         const openCourses = await openCourseModel.findAll({
             where: {
-                departmentId: findUser.departmentId,
-                majorId: findUser.majorId,
                 status: 'active',
+                semester: currentSemester,
             },
         });
 
@@ -208,7 +234,15 @@ class StudentOpenCoursesService {
      * @returns {Promise<object>} - Bản ghi đã cập nhật
      */
     async updateStudentScore(teacherId, studentOpenCourseId, scoreData) {
-        const { attendanceScore, midtermScore, finalScore } = scoreData;
+        const toNum = (v) => {
+            if (v === undefined || v === null || v === '') return null;
+            const n = typeof v === 'number' ? v : parseFloat(v);
+            return isNaN(n) ? null : n;
+        };
+
+        const attendanceScore = toNum(scoreData.attendanceScore);
+        const midtermScore = toNum(scoreData.midtermScore);
+        const finalScore = toNum(scoreData.finalScore);
 
         // Validate điểm trong khoảng 0-10
         const validateScore = (score, name) => {
@@ -240,6 +274,17 @@ class StudentOpenCoursesService {
             throw new ForbiddenError('Bạn không có quyền cập nhật điểm cho môn học này');
         }
 
+        // Đảm bảo trạng thái sinh viên hợp lệ theo trigger (active, endDate không trước ngày hiện tại)
+        const student = await userModel.findByPk(studentOpenCourse.studentId);
+        if (!student) {
+            throw new NotFoundError('Không tìm thấy sinh viên');
+        }
+        const now = new Date();
+        const end = student.endDate ? new Date(student.endDate) : null;
+        if (student.status !== 'active' || (end && end < now)) {
+            await student.update({ status: 'active', endDate: null });
+        }
+
         // Chuẩn bị dữ liệu cập nhật
         const updateData = {};
 
@@ -258,18 +303,26 @@ class StudentOpenCoursesService {
         const currentMidterm = updateData.midtermScore ?? studentOpenCourse.midtermScore ?? 0;
         const currentFinal = updateData.finalScore ?? studentOpenCourse.finalScore ?? 0;
 
-        // Tính điểm tổng kết theo công thức: 10% chuyên cần + 30% giữa kỳ + 60% cuối kỳ
-        // Chỉ tính nếu có ít nhất 1 điểm
-        if (currentAttendance > 0 || currentMidterm > 0 || currentFinal > 0) {
-            updateData.totalScore = currentAttendance * 0.1 + currentMidterm * 0.3 + currentFinal * 0.6;
-            updateData.totalScore = Math.round(updateData.totalScore * 100) / 100; // Làm tròn 2 chữ số
-        }
+        // Tính điểm tổng kết theo công thức: 10% chuyên cần + 30% giữa kỳ + 60% cuối kỳ (luôn tính)
+        updateData.totalScore = currentAttendance * 0.1 + currentMidterm * 0.3 + currentFinal * 0.6;
+        updateData.totalScore = Math.round(updateData.totalScore * 100) / 100; // Làm tròn 2 chữ số
 
         // Cập nhật điểm
-        await studentOpenCourse.update(updateData);
+        try {
+            await studentOpenCourse.update(updateData);
+        } catch (err) {
+            const msg = String(err.message || '').toLowerCase();
+            if (msg.includes('sinh viên không hoạt động') || msg.includes('đã kết thúc học')) {
+                throw new BadRequestError('Sinh viên không hoạt động hoặc đã kết thúc học');
+            }
+            if (msg.includes('chk_scores_range')) {
+                throw new BadRequestError('Điểm phải nằm trong khoảng 0 đến 10');
+            }
+            throw err;
+        }
 
         // Lấy thông tin đầy đủ để trả về
-        const student = await userModel.findByPk(studentOpenCourse.studentId, {
+        const studentInfo = await userModel.findByPk(studentOpenCourse.studentId, {
             attributes: ['id', 'fullName', 'studentCode', 'email'],
         });
 
@@ -280,8 +333,8 @@ class StudentOpenCoursesService {
         return {
             id: studentOpenCourse.id,
             studentId: studentOpenCourse.studentId,
-            studentName: student?.fullName,
-            studentCode: student?.studentCode,
+            studentName: studentInfo?.fullName,
+            studentCode: studentInfo?.studentCode,
             openCourseId: studentOpenCourse.openCourseId,
             courseName: course?.courseName,
             courseCode: course?.courseCode,

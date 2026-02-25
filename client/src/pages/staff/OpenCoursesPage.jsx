@@ -21,6 +21,8 @@ function OpenCoursesPage() {
     const [loading, setLoading] = useState(false);
     const [selectedSemester, setSelectedSemester] = useState('all');
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
 
     useEffect(() => {
         fetchOpenCourses();
@@ -322,10 +324,19 @@ function OpenCoursesPage() {
         return matchesSearch && matchesSemester;
     });
 
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(filteredCourses.length / pageSize));
+        if (tablePage > maxPage) setTablePage(maxPage);
+    }, [pageSize, tablePage, filteredCourses.length]);
+
+    useEffect(() => {
+        setTablePage(1);
+    }, [searchText, selectedSemester]);
+
     // Calculate stats
     const activeCount = openCourses.filter((c) => c.status === 'active').length;
     const fullCount = openCourses.filter((c) => c.status === 'full').length;
-    const totalStudents = openCourses.reduce((sum, c) => sum + c.currentStudents, 0);
+    const totalStudents = openCourses.reduce((sum, c) => sum + (Number(c?.currentStudents) || 0), 0);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -455,9 +466,12 @@ function OpenCoursesPage() {
                     rowKey="id"
                     scroll={{ x: 1400 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredCourses.length,
                         showTotal: (total) => `Tổng ${total} học phần`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />

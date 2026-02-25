@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
     Users as UsersIcon,
     Plus,
@@ -39,6 +39,13 @@ function StudentsPage() {
     const [loading, setLoading] = useState(false);
     const [roles, setRoles] = useState([]);
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
+    const [leftEnabledMap, setLeftEnabledMap] = useState({});
+    const scheduledLeftIdsRef = useRef(new Set());
+    const leftTimersRef = useRef({});
+    const leftBaseTimesRef = useRef({});
+    const [tick, setTick] = useState(0);
 
     useEffect(() => {
         fetchStudents();
@@ -46,6 +53,56 @@ function StudentsPage() {
         fetchMajors();
         fetchClasses();
         fetchRoles();
+    }, []);
+
+    useEffect(() => {
+        students.forEach((stu) => {
+            if (stu.status === 'left') {
+                const base = stu.updatedAt ? dayjs(stu.updatedAt) : stu.endDate ? dayjs(stu.endDate) : null;
+                if (!leftBaseTimesRef.current[stu.id]) {
+                    leftBaseTimesRef.current[stu.id] = base && base.isValid() ? base : dayjs();
+                } else if (base && base.isValid()) {
+                    leftBaseTimesRef.current[stu.id] = base;
+                }
+                const useBase = leftBaseTimesRef.current[stu.id];
+                if (!useBase || !useBase.isValid()) {
+                    setLeftEnabledMap((prev) => ({ ...prev, [stu.id]: false }));
+                    return;
+                }
+                const diffMonths = dayjs().diff(useBase, 'month');
+                setLeftEnabledMap((prev) => ({ ...prev, [stu.id]: diffMonths >= 6 }));
+            } else {
+                if (leftTimersRef.current[stu.id]) {
+                    clearTimeout(leftTimersRef.current[stu.id]);
+                    delete leftTimersRef.current[stu.id];
+                }
+                delete leftBaseTimesRef.current[stu.id];
+                setLeftEnabledMap((prev) => {
+                    const next = { ...prev };
+                    delete next[stu.id];
+                    return next;
+                });
+            }
+        });
+    }, [students]);
+
+    useEffect(() => {
+        const hasLeft = students.some((s) => s.status === 'left');
+        if (!hasLeft) return;
+        // Định nghĩa 60 giây
+        const i = setInterval(() => setTick((t) => t + 1), 60000);
+
+        /* // Định nghĩa 1 giây
+        const i = setInterval(() => setTick((t) => t + 1), 1000); */
+        
+        return () => clearInterval(i);
+    }, [students]);
+
+    useEffect(() => {
+        return () => {
+            Object.values(leftTimersRef.current).forEach((t) => clearTimeout(t));
+            leftTimersRef.current = {};
+        };
     }, []);
 
     const fetchRoles = async () => {
@@ -62,8 +119,12 @@ function StudentsPage() {
         try {
             const res = await requestGetAllUserAdmin();
             // Filter only students (role === 'student')
-            const studentData = res.metadata.filter((user) => user.roleName === 'student');
+            const studentData = (res.metadata || [])
+                .filter((user) => user.roleName === 'student')
+                .sort((a, b) => a.id - b.id);
             setStudents(studentData);
+            const lastPage = Math.max(1, Math.ceil(studentData.length / pageSize));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách sinh viên');
@@ -116,6 +177,28 @@ function StudentsPage() {
             key: 'fullName',
             width: 180,
             render: (text) => <span className="font-semibold text-gray-800">{text}</span>,
+        },
+        {
+            title: 'Mã SV',
+            dataIndex: 'studentCode',
+            key: 'studentCode',
+            width: 140,
+            render: (text) => <span className="font-mono text-gray-700">{text || 'Chưa có'}</span>,
+        },
+        {
+            title: 'Trạng thái',
+            dataIndex: 'status',
+            key: 'status',
+            width: 140,
+            render: (text) => {
+                const map = {
+                    active: 'Đang học',
+                    suspended: 'Tạm dừng',
+                    left: 'Nghỉ học',
+                    graduated: 'Tốt nghiệp',
+                };
+                return <span className="text-gray-700">{map[text] || 'Chưa có'}</span>;
+            },
         },
         {
             title: 'Email',
@@ -199,26 +282,90 @@ function StudentsPage() {
             ),
         },
         {
+            title: 'Số ngày nghỉ',
+            key: 'daysOff',
+            width: 120,
+            render: (_, record) => {
+                if (record.status !== 'left') return 'Không có';
+                const baseRef = leftBaseTimesRef.current[record.id];
+                let base = baseRef;
+                if (!base) {
+                    const end = record.endDate ? dayjs(record.endDate) : null;
+                    const statusUpdated = record.updatedAt ? dayjs(record.updatedAt) : null;
+                    if (end && end.isValid() && statusUpdated && statusUpdated.isValid()) {
+                        base = statusUpdated.isAfter(end) ? statusUpdated : end;
+                    } else if (end && end.isValid()) {
+                        base = end;
+                    } else if (statusUpdated && statusUpdated.isValid()) {
+                        base = statusUpdated;
+                    }
+                }
+                if (!base || !base.isValid()) return '0 giây';
+                void tick;
+                /* const diffSeconds = dayjs().diff(base, 'second'); 
+                return `${diffSeconds} giây`; */
+
+                const diffMonths = dayjs().diff(base, 'month');
+                if (diffMonths >= 1) {
+                    const afterMonths = base.add(diffMonths, 'month').startOf('day');
+                    const today = dayjs().startOf('day'); 
+                    const diffDays = today.diff(afterMonths, 'day'); 
+                    if (diffDays >= 1) { 
+                        return `${diffMonths} tháng ${diffDays} ngày`; 
+                    }
+                    return `${diffMonths} tháng 1 ngày`;
+                }
+                
+                const diffDays = dayjs().startOf('day').diff(base.startOf('day'), 'day');
+                return `${Math.max(0, diffDays)} ngày`;
+            },
+        },
+        {
             title: 'Thao tác',
             key: 'actions',
             width: 100,
             fixed: 'right',
-            render: (_, record) => (
-                <div className="flex gap-2">
-                    <button
-                        className="p-2 hover:bg-blue-50 rounded-lg transition-colors"
-                        onClick={() => handleEdit(record)}
-                    >
-                        <Edit2 size={16} className="text-blue-500" />
-                    </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
-                </div>
-            ),
+            render: (_, record) => {
+                const persistentDisabled = ['active', 'suspended', 'graduated'].includes(record.status);
+                const base =
+                    leftBaseTimesRef.current[record.id] ||
+                    (record.updatedAt ? dayjs(record.updatedAt) : record.endDate ? dayjs(record.endDate) : null);
+
+                // Tính số tháng trôi qua
+                const months = base && base.isValid() ? dayjs().diff(base, 'month') : 0;
+
+                /* // Tính số giây trôi qua
+                const seconds = base && base.isValid() ? dayjs().diff(base, 'second') : 0; */
+                
+                // Disable nút Xóa nếu status = "left" và hiển thị lại sau khi nghỉ được 6 tháng
+                const leftDisabled = record.status === 'left' && months < 6;
+
+                /* // Disable nút Xóa nếu status = "left" và hiện lại sau khi nghỉ được 5 giây
+                const leftDisabled = record.status === 'left' && seconds < 5; */
+
+                const deleteDisabled = persistentDisabled || leftDisabled;
+                return (
+                    <div className="flex gap-2">
+                        <button
+                            className="p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                            onClick={() => handleEdit(record)}
+                        >
+                            <Edit2 size={16} className="text-blue-500" />
+                        </button>
+                        <button
+                            className={
+                                deleteDisabled
+                                    ? 'p-2 rounded-lg transition-colors opacity-50 cursor-not-allowed'
+                                    : 'p-2 hover:bg-red-50 rounded-lg transition-colors'
+                            }
+                            onClick={() => handleDelete(record)}
+                            disabled={deleteDisabled}
+                        >
+                            <Trash2 size={16} className="text-red-500" />
+                        </button>
+                    </div>
+                );
+            },
         },
     ];
 
@@ -244,6 +391,8 @@ function StudentsPage() {
             classId: record.classId,
             startDate: record.startDate ? dayjs(record.startDate) : null,
             endDate: record.endDate ? dayjs(record.endDate) : null,
+            studentCode: record.studentCode,
+            status: record.status || 'active',
         });
         setIsModalOpen(true);
     };
@@ -274,6 +423,7 @@ function StudentsPage() {
         setFilteredMajors([]);
         setFilteredClasses([]);
         form.resetFields();
+        form.setFieldsValue({ status: 'active' });
         setIsModalOpen(true);
     };
 
@@ -291,6 +441,7 @@ function StudentsPage() {
                         departmentId: values.departmentId,
                         majorId: values.majorId,
                         classId: values.classId,
+                        status: values.status || 'active',
                     };
 
                     if (editingStudent) {
@@ -306,7 +457,10 @@ function StudentsPage() {
                     setEditingStudent(null);
                     setFilteredMajors([]);
                     setFilteredClasses([]);
-                    fetchStudents();
+                    const totalAfter = students.length + (editingStudent ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchStudents();
                 } catch (error) {
                     console.log(error);
                     message.error(error.response?.data?.message || 'Có lỗi xảy ra');
@@ -330,8 +484,21 @@ function StudentsPage() {
             student.fullName.toLowerCase().includes(searchText.toLowerCase()) ||
             student.email.toLowerCase().includes(searchText.toLowerCase()) ||
             (student.phone && student.phone.includes(searchText)) ||
-            (student.address && student.address.toLowerCase().includes(searchText.toLowerCase())),
+            (student.address && student.address.toLowerCase().includes(searchText.toLowerCase())) ||
+            (student.studentCode && student.studentCode.toLowerCase().includes(searchText.toLowerCase())),
     );
+
+    const hasLeft = filteredStudents.some((s) => s.status === 'left');
+    const columnsToRender = hasLeft ? columns : columns.filter((c) => c.key !== 'daysOff');
+
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+        if (tablePage > maxPage) setTablePage(maxPage);
+    }, [pageSize, tablePage, filteredStudents.length]);
+
+    useEffect(() => {
+        setTablePage(1);
+    }, [searchText]);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -412,7 +579,7 @@ function StudentsPage() {
                     <div className="flex-1 max-w-md">
                         <Input
                             prefix={<Search size={18} className="text-gray-400" />}
-                            placeholder="Tìm kiếm theo tên, email, SĐT, địa chỉ..."
+                            placeholder="Tìm kiếm theo tên, email, SĐT..."
                             size="large"
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
@@ -440,15 +607,19 @@ function StudentsPage() {
             {/* Table */}
             <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                 <Table
-                    columns={columns}
+                    columns={columnsToRender}
                     dataSource={filteredStudents}
                     loading={loading}
                     rowKey="id"
-                    scroll={{ x: 1300 }}
+                    scroll={{ x: 'max-content' }}
+                    sticky
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredStudents.length,
                         showTotal: (total) => `Tổng ${total} sinh viên`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />
@@ -511,13 +682,25 @@ function StudentsPage() {
 
                     <div className="grid grid-cols-2 gap-4">
                         <Form.Item
+                            name="studentCode"
+                            label="Mã sinh viên"
+                            rules={[
+                                { required: true, message: 'Vui lòng nhập mã sinh viên!' },
+                                { max: 255, message: 'Mã sinh viên không quá 255 ký tự!' },
+                            ]}
+                        >
+                            <Input placeholder="VD: SV2021001" size="large" disabled={!!editingStudent} />
+                        </Form.Item>
+
+                        <Form.Item
                             name="phone"
                             label="Số điện thoại"
                             rules={[{ pattern: /^[0-9]{10,11}$/, message: 'Số điện thoại không hợp lệ!' }]}
                         >
                             <Input placeholder="VD: 0901234567" size="large" />
                         </Form.Item>
-
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
                         <Form.Item name="birthDay" label="Ngày sinh">
                             <DatePicker
                                 placeholder="Chọn ngày sinh"
@@ -526,11 +709,10 @@ function StudentsPage() {
                                 format="DD/MM/YYYY"
                             />
                         </Form.Item>
+                        <Form.Item name="address" label="Địa chỉ">
+                            <Input placeholder="VD: Hà Nội" size="large" />
+                        </Form.Item>
                     </div>
-
-                    <Form.Item name="address" label="Địa chỉ">
-                        <Input placeholder="VD: Hà Nội" size="large" />
-                    </Form.Item>
 
                     <div className="grid grid-cols-3 gap-4">
                         <Form.Item
@@ -610,6 +792,15 @@ function StudentsPage() {
                             />
                         </Form.Item>
                     </div>
+
+                    <Form.Item name="status" label="Trạng thái">
+                        <Select placeholder="Chọn trạng thái" size="large">
+                            <Select.Option value="active">Đang học</Select.Option>
+                            <Select.Option value="suspended">Tạm dừng</Select.Option>
+                            <Select.Option value="left">Nghỉ học</Select.Option>
+                            <Select.Option value="graduated">Tốt nghiệp</Select.Option>
+                        </Select>
+                    </Form.Item>
 
                     {!editingStudent && (
                         <Form.Item

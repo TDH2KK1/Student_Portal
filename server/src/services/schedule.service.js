@@ -319,6 +319,9 @@ class ScheduleService {
 
     // Get schedules for a student based on their registered courses
     static getSchedulesByStudent = async (studentId) => {
+        const now = new Date();
+        const month = now.getMonth() + 1; // 1-12
+        const currentSemester = month >= 2 && month <= 6 ? 2 : month >= 7 && month <= 8 ? 3 : 1;
         // First, get all open courses the student is registered for
         const studentCourses = await studentOpenCoursesModel.findAll({
             where: { studentId },
@@ -342,6 +345,7 @@ class ScheduleService {
                 {
                     model: openCourseModel,
                     as: 'openCourse',
+                    where: { semester: currentSemester },
                     include: [
                         {
                             model: coursesModel,

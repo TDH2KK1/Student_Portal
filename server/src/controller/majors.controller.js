@@ -1,10 +1,40 @@
 const MajorsService = require('../services/majors.service');
 const { Created, OK } = require('../core/success.response');
+const majorsService = require('../services/majors.service');
 
 class MajorsController {
     async createMajor(req, res) {
-        const { majorCode, majorName, description, departmentId } = req.body;
-        const major = await MajorsService.createMajor(majorCode, majorName, description, departmentId);
+        const { 
+            majorCode, 
+            majorName, 
+            description, 
+            departmentId 
+        } = req.body;
+
+        const mName = await majorsService.findByName(majorName);
+        const mCode = await majorsService.findByName(majorCode);
+        
+        // Kiểm tra trùng mã ngành học
+        if(mCode) {
+            throw new (require('../core/error.response').BadRequestError)(
+                'Mã ngành học đã tồn tại, vui lòng nhập mã khác',
+            );
+        }
+
+        // Kiểm tra trùng tên ngành học
+        if(mName) {
+            throw new (require('../core/error.response').BadRequestError)(
+                'Tên ngành học đã tồn tại, vui lòng nhập tên khác',
+            );
+        }
+
+        const major = await MajorsService.createMajor(
+            majorCode, 
+            majorName, 
+            description, 
+            departmentId
+        );
+
         new Created({
             message: 'Tạo ngành học thành công',
             metadata: major,

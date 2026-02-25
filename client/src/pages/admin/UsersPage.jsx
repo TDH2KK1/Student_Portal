@@ -38,6 +38,8 @@ function UsersPage() {
     const [majors, setMajors] = useState([]);
     const [classes, setClasses] = useState([]);
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
 
     useEffect(() => {
         fetchUsers();
@@ -87,13 +89,25 @@ function UsersPage() {
         setLoading(true);
         try {
             const res = await requestGetAllUserAdmin();
-            setUsers(res.metadata);
+            const sorted = (res.metadata || []).slice().sort((a, b) => a.id - b.id);
+            setUsers(sorted);
+            const lastPage = Math.max(1, Math.ceil(sorted.length / pageSize));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách người dùng');
             setLoading(false);
         }
     };
+
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+        if (tablePage > maxPage) setTablePage(maxPage);
+    }, [pageSize, tablePage, filteredUsers.length]);
+
+    useEffect(() => {
+        setTablePage(1);
+    }, [searchText, selectedRole]);
 
     const getRoleColor = (role) => {
         switch (role) {
@@ -230,6 +244,7 @@ function UsersPage() {
                     <button
                         className="p-2 hover:bg-red-50 rounded-lg transition-colors"
                         onClick={() => handleDelete(record)}
+                        
                     >
                         <Trash2 size={16} className="text-red-500" />
                     </button>
@@ -302,13 +317,16 @@ function UsersPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingUser(null);
-                    fetchUsers();
+                    const totalAfter = users.length + (editingUser ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchUsers();
                 } catch (error) {
                     message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })
             .catch((error) => {
-                console.log('Validation error:', error);
+                message.error('Vui lòng nhập đúng điều kiện');
             });
     };
 
@@ -464,9 +482,12 @@ function UsersPage() {
                     rowKey="id"
                     scroll={{ x: 1400 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredUsers.length,
                         showTotal: (total) => `Tổng ${total} người dùng`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />

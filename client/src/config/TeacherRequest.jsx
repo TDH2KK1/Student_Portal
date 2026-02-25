@@ -35,6 +35,7 @@ export const requestGetGradesByCourse = async (openCourseId) => {
 // Update student grade
 export const requestUpdateStudentGrade = async (studentCourseId, gradeData) => {
     const res = await apiClient.put(`${apiTeacher}/grades/${studentCourseId}`, gradeData);
+    return res.data;
 };
 
 // Bulk update grades
@@ -84,12 +85,14 @@ export const requestDeleteAssignment = async (assignmentId) => {
 
 // Get attendance records
 export const requestGetAttendance = async (courseId) => {
-    const res = await apiClient.get(`/teacher/courses/${courseId}/attendance`);
+    const res = await apiClient.get(`/api/attendance/courses/${courseId}`);
+    return res.data;
 };
 
 // Mark attendance
 export const requestMarkAttendance = async (courseId, attendanceData) => {
-    const res = await apiClient.post(`/teacher/courses/${courseId}/attendance`, attendanceData);
+    const res = await apiClient.post(`/api/attendance/courses/${courseId}`, attendanceData);
+    return res.data;
 };
 
 // Update attendance

@@ -27,9 +27,13 @@ router.get('/refresh-token', asyncHandler(userController.refreshToken));
 router.delete('/delete-user/:id', authAdmin, asyncHandler(userController.deleteUser));
 router.put('/update-teacher/:id', asyncHandler(userController.updateTeacher));
 router.put('/profile', authUser, asyncHandler(userController.updateProfile));
+router.put('/change-password', authUser, asyncHandler(userController.changePassword));
+router.post('/forgot-password', asyncHandler(userController.forgotPassword));
+router.post('/reset-password', asyncHandler(userController.resetPassword));
 
 router.get('/admin/users', asyncHandler(userController.getAllUserAdmin));
 router.get('/admin/teachers', asyncHandler(userController.getTeacher));
 router.put('/admin/students/:id', asyncHandler(userController.updateStudent));
+router.put('/admin/staff/:id', asyncHandler(userController.updateStaff));
 
 module.exports = router;

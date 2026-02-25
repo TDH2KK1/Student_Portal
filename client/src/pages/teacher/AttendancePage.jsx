@@ -7,11 +7,16 @@ import { requestGetAttendance, requestSaveAttendance, requestGetNextSession } fr
 function AttendancePage() {
     const [courses, setCourses] = useState([]);
     const [selectedCourse, setSelectedCourse] = useState(null);
-    const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+    const todayLocal = new Date();
+    const [selectedDate, setSelectedDate] = useState(
+        `${todayLocal.getFullYear()}-${String(todayLocal.getMonth() + 1).padStart(2, '0')}-${String(
+            todayLocal.getDate(),
+        ).padStart(2, '0')}`,
+    );
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [attendanceData, setAttendanceData] = useState(null);
-    const [currentSession, setCurrentSession] = useState(1);
+    const [currentSession, setCurrentSession] = useState(0); // Buổi học (1 ngày học = 1 buổi)
     const [attendance, setAttendance] = useState([]);
 
     // Lấy danh sách học phần của giảng viên
@@ -22,7 +27,17 @@ function AttendancePage() {
                 if (res.metadata) {
                     setCourses(res.metadata);
                     if (res.metadata.length > 0) {
-                        setSelectedCourse(res.metadata[0].id);
+                        const firstActive = res.metadata.find((c) => {
+                            const today = new Date();
+                            const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
+                                2,
+                                '0',
+                            )}-${String(today.getDate()).padStart(2, '0')}`;
+                            return isCourseActiveOnDate(c, todayStr);
+                        });
+
+                        // If no course is active today, set sentinel value so UI can show "Không có học phần phù hợp trong ngày"
+                        setSelectedCourse(firstActive ? firstActive.id : '__NO_COURSE_TODAY__');
                     }
                 }
             } catch (error) {
@@ -34,10 +49,37 @@ function AttendancePage() {
 
     // Lấy điểm danh khi chọn học phần
     useEffect(() => {
-        if (selectedCourse) {
-            fetchAttendance();
+        if (!selectedCourse) return;
+
+        // If sentinel (no course active on selected date) => clear list and stop
+        if (selectedCourse == '__NO_COURSE_TODAY__') {
+            setAttendance([]);
+            setAttendanceData(null);
+            setLoading(false);
+            return;
         }
-    }, [selectedCourse]);
+
+        // If selected course is not active on selectedDate => clear list and stop
+        const courseInfo = courses.find((c) => c.id === selectedCourse);
+        if (courseInfo && !isCourseActiveOnDate(courseInfo, selectedDate)) {
+            setAttendance([]);
+            setAttendanceData(null);
+            setLoading(false);
+            setCurrentSession(0);
+            return;
+        }
+
+        // Reset UI state so Attendance List updates immediately when course/date changes
+        setAttendance([]);
+        setAttendanceData(null);
+
+        // Update session number immediately from schedule (FE-only)
+        if (courseInfo) {
+            setCurrentSession(calcSessionFromSchedule(courseInfo, selectedDate));
+        }
+
+        fetchAttendance();
+    }, [selectedCourse, selectedDate, courses]);
 
     const fetchAttendance = async () => {
         if (!selectedCourse) return;
@@ -51,28 +93,92 @@ function AttendancePage() {
 
             if (attendanceRes.metadata) {
                 setAttendanceData(attendanceRes.metadata);
-
-                // Chuẩn bị dữ liệu điểm danh cho buổi hiện tại
-                const students = attendanceRes.metadata.students || [];
-                const newAttendance = students.map((student) => ({
-                    studentOpenCourseId: student.studentOpenCourseId,
-                    studentCode: student.studentCode,
-                    studentName: student.studentName,
-                    absentDays: student.absentDays || 0,
-                    isPresent: true, // Mặc định là có mặt
-                }));
-                setAttendance(newAttendance);
+                applyDateView(attendanceRes.metadata);
             }
 
-            if (nextSessionRes.metadata) {
-                setCurrentSession(nextSessionRes.metadata.nextSession);
-            }
+            // Session number is calculated on FE from course schedule (dayOfWeek/startDate/endDate)
+            // If you still want to use BE nextSession as fallback, you can re-enable this block.
+            // if (
+            //     nextSessionRes.metadata &&
+            //     !attendanceRes.metadata?.students?.some((s) =>
+            //         (s.attendanceRecords || []).some((r) => r.attendanceDate === selectedDate),
+            //     )
+            // ) {
+            //     setCurrentSession(nextSessionRes.metadata.nextSession);
+            // }
         } catch (error) {
             message.error('Không thể tải dữ liệu điểm danh');
         } finally {
             setLoading(false);
         }
     };
+
+    const applyDateView = (data) => {
+        const students = data.students || [];
+        const recordsByDate = new Map();
+        let sessionFromDate = null;
+        for (const s of students) {
+            const matched = (s.attendanceRecords || []).find((r) => {
+                const rd = typeof r.attendanceDate === 'string' ? r.attendanceDate.slice(0, 10) : r.attendanceDate;
+                return rd === selectedDate;
+            });
+            if (matched) {
+                recordsByDate.set(s.studentOpenCourseId, matched);
+                sessionFromDate = sessionFromDate ?? matched.sessionNumber;
+            }
+        }
+
+        if (sessionFromDate) {
+            const att = students.map((student) => {
+                const rec = recordsByDate.get(student.studentOpenCourseId);
+                if (rec) {
+                    return {
+                        studentOpenCourseId: student.studentOpenCourseId,
+                        studentCode: student.studentCode,
+                        studentName: student.studentName,
+                        absentDays: rec.absentDays || 0,
+                        isPresent: !!rec.isPresent,
+                    };
+                }
+                return {
+                    studentOpenCourseId: student.studentOpenCourseId,
+                    studentCode: student.studentCode,
+                    studentName: student.studentName,
+                    absentDays: student.absentDays || 0,
+                    isPresent: true,
+                };
+            });
+            setAttendance(att);
+            // setCurrentSession(sessionFromDate);
+        } else {
+            const att = students.map((student) => ({
+                studentOpenCourseId: student.studentOpenCourseId,
+                studentCode: student.studentCode,
+                studentName: student.studentName,
+                absentDays: student.absentDays || 0,
+                isPresent: true,
+            }));
+            setAttendance(att);
+        }
+    };
+
+    useEffect(() => {
+        if (selectedCourseInfo) {
+            setCurrentSession(calcSessionFromSchedule(selectedCourseInfo, selectedDate));
+        }
+
+        // If there is no suitable course for the selected date, ensure list is cleared
+        if (selectedCourse === '__NO_COURSE_TODAY__') {
+            setAttendance([]);
+            setAttendanceData(null);
+            setCurrentSession(0);
+            return;
+        }
+
+        if (attendanceData) {
+            applyDateView(attendanceData);
+        }
+    }, [selectedDate, selectedCourse]);
 
     const handleStatusChange = (studentOpenCourseId, isPresent) => {
         setAttendance((prev) =>
@@ -145,6 +251,64 @@ function AttendancePage() {
     };
 
     const selectedCourseInfo = courses.find((c) => c.id === selectedCourse);
+
+    const toDateOnly = (v) => {
+        if (!v) return null;
+        const s = String(v).slice(0, 10);
+        const d = new Date(`${s}T00:00:00`);
+        return Number.isNaN(d.getTime()) ? null : d;
+    };
+
+    const toDateOnlyFromYMD = (ymd) => {
+        if (!ymd) return null;
+        const d = new Date(`${ymd}T00:00:00`);
+        return Number.isNaN(d.getTime()) ? null : d;
+    };
+
+    // Calculate session number based on course schedule (1 day of study = 1 session)
+    // Session = count of valid study days from startDate up to selectedDate (inclusive)
+    const calcSessionFromSchedule = (course, selectedYmd) => {
+        if (!course) return 1;
+
+        const allowed = Array.isArray(course.dayOfWeek) ? course.dayOfWeek : [];
+        if (allowed.length === 0) return 1;
+
+        const start = toDateOnly(course.startDate);
+        const end = toDateOnly(course.endDate);
+        const sel = toDateOnlyFromYMD(selectedYmd);
+        if (!start || !sel) return 1;
+
+        // Clamp selected date into [start, end]
+        let target = sel;
+        if (target < start) target = new Date(start);
+        if (end && target > end) target = new Date(end);
+
+        let count = 0;
+        const d = new Date(start);
+        while (d <= target) {
+            if (allowed.includes(d.getDay())) count += 1;
+            d.setDate(d.getDate() + 1);
+        }
+        return Math.max(1, count);
+    };
+
+    const isCourseActiveOnDate = (course, dateYmd) => {
+        if (!course) return false;
+
+        const d = toDateOnlyFromYMD(dateYmd);
+        if (!d) return false;
+
+        const start = toDateOnly(course.startDate);
+        const end = course.endDate ? new Date(`${String(course.endDate).slice(0, 10)}T23:59:59`) : null;
+        if (start && d < start) return false;
+        if (end && d > end) return false;
+
+        const allowed = Array.isArray(course.dayOfWeek) ? course.dayOfWeek : [];
+        // If dayOfWeek is empty -> disable
+        if (allowed.length === 0) return false;
+
+        return allowed.includes(d.getDay());
+    };
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -252,11 +416,18 @@ function AttendancePage() {
                             placeholder="Chọn học phần"
                             loading={courses.length === 0}
                         >
-                            {courses.map((course) => (
-                                <Select.Option key={course.id} value={course.id}>
-                                    {course.course?.courseName || course.courseName} - {course.course?.code || ''}
-                                </Select.Option>
-                            ))}
+                            <Select.Option value="__NO_COURSE_TODAY__" disabled>
+                                Không có học phần phù hợp trong ngày
+                            </Select.Option>
+                            {courses.map((course) => {
+                                const disabled = !isCourseActiveOnDate(course, selectedDate);
+                                return (
+                                    <Select.Option key={course.id} value={course.id} disabled={disabled}>
+                                        {course.course?.courseName || course.courseName} - {course.course?.code || ''}
+                                        {disabled ? ' (Hôm nay không học)' : ''}
+                                    </Select.Option>
+                                );
+                            })}
                         </Select>
                     </div>
                     <div>
@@ -269,7 +440,22 @@ function AttendancePage() {
                             <input
                                 type="date"
                                 value={selectedDate}
-                                onChange={(e) => setSelectedDate(e.target.value)}
+                                max={(() => {
+                                    const today = new Date();
+                                    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
+                                        2,
+                                        '0',
+                                    )}-${String(today.getDate()).padStart(2, '0')}`;
+                                })()}
+                                onChange={(e) => {
+                                    const v = e.target.value;
+                                    if (!v) return;
+
+                                    // When changing date, auto-select the first course that is active on that date.
+                                    const firstActiveOnDate = courses.find((c) => isCourseActiveOnDate(c, v));
+                                    setSelectedCourse(firstActiveOnDate ? firstActiveOnDate.id : '__NO_COURSE_TODAY__');
+                                    setSelectedDate(v);
+                                }}
                                 className="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-primary transition-all"
                             />
                         </div>

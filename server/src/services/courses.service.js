@@ -36,7 +36,7 @@ class CoursesService {
             where: whereClause,
             limit: parseInt(limit),
             offset: parseInt(offset),
-            order: [['createdAt', 'DESC']],
+            order: [['createdAt', 'ASC']],
             raw: true,
         });
 
@@ -107,6 +107,20 @@ class CoursesService {
 
     async checkCourseRelations(id) {
         return ValidationService.checkCourseRelations(id);
+    }
+
+    async findByName(courseName) { 
+        return courseModel.findOne({ 
+            where: { courseName }, 
+            raw: true, 
+        }); 
+    }
+
+    async findByCode(courseCode) {
+        return courseModel.findOne({
+            where: {courseCode},
+            raw: true,
+        })
     }
 }
 

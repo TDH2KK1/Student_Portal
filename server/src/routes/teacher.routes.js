@@ -13,5 +13,6 @@ router.get('/students', authUser, asyncHandler(teacherController.getStudentsOfTe
 router.get('/courses/:openCourseId/grades', authUser, asyncHandler(teacherController.getGradesByCourse));
 router.put('/courses/:openCourseId/grades', authUser, asyncHandler(teacherController.bulkUpdateGrades));
 router.get('/courses/:openCourseId/grades/export', authUser, asyncHandler(teacherController.exportGrades));
+router.put('/grades/:studentOpenCourseId', authUser, asyncHandler(teacherController.updateStudentGrade));
 
 module.exports = router;

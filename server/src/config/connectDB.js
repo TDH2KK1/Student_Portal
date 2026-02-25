@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { Sequelize } = require('sequelize');
 
-const connect = new Sequelize('study', 'root', process.env.DB_PASSWORD, {
+const connect = new Sequelize('study1', 'root', process.env.DB_PASSWORD, {
     host: process.env.DB_HOST,
     dialect: 'mysql',
     port: process.env.MYSQL_PORT,

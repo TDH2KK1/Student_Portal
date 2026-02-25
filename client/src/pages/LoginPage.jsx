@@ -1,13 +1,20 @@
-import { Form, Input, Button, Checkbox } from 'antd';
+import { Form, Input, Button, Checkbox, Modal, message } from 'antd';
+import { useState } from 'react';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import imgBgr from '../assets/images/bgr.jpg';
-import { requestLogin } from '../config/UserRequest';
+import { requestLogin, requestForgotPassword, requestResetPassword } from '../config/UserRequest';
 import { toast } from 'react-toastify';
 
 import { useNavigate } from 'react-router-dom';
 
 function LoginPage() {
     const [form] = Form.useForm();
+    const [fpForm] = Form.useForm();
+    const [rpForm] = Form.useForm();
+    const [isForgotOpen, setIsForgotOpen] = useState(false);
+    const [isResetStep, setIsResetStep] = useState(false);
+    const [debugOtp, setDebugOtp] = useState('');
+    const [resPreviewUrl, setResPreviewUrl] = useState('');
 
     const navigate = useNavigate();
 
@@ -15,6 +22,12 @@ function LoginPage() {
         try {
             const res = await requestLogin(values);
             toast.success(res.message);
+            if (res?.metadata?.token) {
+                sessionStorage.setItem('token', res.metadata.token);
+            }
+            if (res?.metadata?.refreshToken) {
+                sessionStorage.setItem('refreshToken', res.metadata.refreshToken);
+            }
             setTimeout(() => {
                 window.location.reload();
             }, 1000);
@@ -119,9 +132,13 @@ function LoginPage() {
 
                     {/* Forgot Password Link */}
                     <div className="text-right mb-4">
-                        <a href="#" className="text-sm text-gray-500 hover:text-gray-700 italic">
+                        <button
+                            type="button"
+                            className="text-sm text-gray-500 hover:text-gray-700 italic cursor-pointer"
+                            onClick={() => setIsForgotOpen(true)}
+                        >
                             Quên mật khẩu?
-                        </a>
+                        </button>
                     </div>
 
                     {/* Submit Button */}
@@ -140,6 +157,133 @@ function LoginPage() {
                     </Form.Item>
                 </Form>
             </div>
+            <Modal
+                title={isResetStep ? 'Đặt lại mật khẩu' : 'Quên mật khẩu'}
+                open={isForgotOpen}
+                onCancel={() => {
+                    setIsForgotOpen(false);
+                    setIsResetStep(false);
+                    setDebugOtp('');
+                    setResPreviewUrl('');
+                    fpForm.resetFields();
+                    rpForm.resetFields();
+                }}
+                onOk={async () => {
+                    if (!isResetStep) {
+                        try {
+                            const { email } = await fpForm.validateFields();
+                            const res = await requestForgotPassword(email);
+                            message.success('OTP đã được gửi tới email của bạn');
+                            const inline = !!res.metadata?.inline;
+                            if (inline) {
+                                setDebugOtp(res.metadata?.otp || '');
+                                setResPreviewUrl(res.metadata?.previewUrl || '');
+                                rpForm.setFieldsValue({ otp: res.metadata?.otp || '' });
+                            } else {
+                                setDebugOtp('');
+                                setResPreviewUrl('');
+                                rpForm.resetFields();
+                            }
+                            setIsResetStep(true);
+                        } catch (error) {
+                            message.error(error.response?.data?.message || 'Có lỗi xảy ra');
+                        }
+                    } else {
+                        try {
+                            const { email } = fpForm.getFieldsValue();
+                            const { otp, newPassword, confirmPassword } = await rpForm.validateFields();
+                            if (newPassword !== confirmPassword) {
+                                message.error('Mật khẩu không khớp');
+                                return;
+                            }
+                            await requestResetPassword({ email, otp, newPassword });
+                            message.success('Đặt lại mật khẩu thành công');
+                            setIsForgotOpen(false);
+                            setIsResetStep(false);
+                            fpForm.resetFields();
+                            rpForm.resetFields();
+                        } catch (error) {
+                            message.error(error.response?.data?.message || 'Có lỗi xảy ra');
+                        }
+                    }
+                }}
+                okText={isResetStep ? 'Đặt lại' : 'Gửi OTP'}
+                cancelText="Đóng"
+            >
+                {!isResetStep ? (
+                    <Form form={fpForm} layout="vertical">
+                        <Form.Item
+                            name="email"
+                            label="Email"
+                            rules={[
+                                { required: true, message: 'Nhập email' },
+                                { type: 'email', message: 'Email không hợp lệ' },
+                            ]}
+                        >
+                            <Input size="large" />
+                        </Form.Item>
+                        {debugOtp && (
+                            <p className="text-xs text-gray-500">
+                                Mã OTP thử nghiệm: <span className="font-mono">{debugOtp}</span>
+                            </p>
+                        )}
+                        {resPreviewUrl && (
+                            <p className="text-xs">
+                                <a
+                                    href={resPreviewUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-blue-600 underline"
+                                >
+                                    Xem email mẫu (Ethereal)
+                                </a>
+                            </p>
+                        )}
+                        {resPreviewUrl && (
+                            <p className="text-xs">
+                                <a
+                                    href={resPreviewUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-blue-600 underline"
+                                >
+                                    Xem email mẫu (Ethereal)
+                                </a>
+                            </p>
+                        )}
+                    </Form>
+                ) : (
+                    <>
+                        <Form form={fpForm} layout="vertical">
+                            <Form.Item name="email" label="Email">
+                                <Input size="large" disabled />
+                            </Form.Item>
+                        </Form>
+                        <Form form={rpForm} layout="vertical">
+                            <Form.Item name="otp" label="OTP" rules={[{ required: true, message: 'Nhập OTP' }]}>
+                                <Input size="large" />
+                            </Form.Item>
+                            <Form.Item
+                                name="newPassword"
+                                label="Mật khẩu mới"
+                                rules={[
+                                    { required: true, message: 'Nhập mật khẩu mới' },
+                                    { min: 6, message: 'Tối thiểu 6 ký tự' },
+                                ]}
+                            >
+                                <Input.Password size="large" />
+                            </Form.Item>
+                            <Form.Item
+                                name="confirmPassword"
+                                label="Xác nhận mật khẩu"
+                                rules={[{ required: true, message: 'Xác nhận mật khẩu' }]}
+                            >
+                                <Input.Password size="large" />
+                            </Form.Item>
+                        </Form>
+                    </>
+                )}
+            </Modal>
         </div>
     );
 }

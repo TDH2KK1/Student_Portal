@@ -1,4 +1,5 @@
 const TeacherService = require('../services/teacher.service');
+const StudentOpenCoursesService = require('../services/studentOpenCourses.service');
 
 const { OK } = require('../core/success.response');
 
@@ -50,6 +51,15 @@ class TeacherController {
         res.setHeader('Content-Type', mimeType);
         res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
         res.send(buffer);
+    }
+
+    async updateStudentGrade(req, res) {
+        const { id } = req.user;
+        const { studentOpenCourseId } = req.params;
+        const gradeData = req.body;
+
+        const updated = await StudentOpenCoursesService.updateStudentScore(id, studentOpenCourseId, gradeData);
+        new OK({ message: 'Cập nhật điểm sinh viên thành công', metadata: updated }).send(res);
     }
 }
 

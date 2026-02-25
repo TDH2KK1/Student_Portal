@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, User, BookOpen, Award, Calendar, ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
 import { requestLogout } from '../../config/UserRequest';
+import { message } from 'antd';
 
 function Sidebar() {
     const [collapsed, setCollapsed] = useState(false);
@@ -121,7 +122,9 @@ function Sidebar() {
             {/* Logout Button */}
             <div className="absolute bottom-6 left-0 right-0 px-3">
                 <button
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 w-full text-white text-opacity-80 hover:bg-white hover:bg-opacity-10"
+                    className="flex items-center gap-3 px-4 py-3 rounded-lg transition-all 
+                    duration-200 w-full text-white text-opacity-80 hover:bg-white 
+                    hover:bg-opacity-10 cursor-pointer"
                     onClick={handleLogout}
                 >
                     <LogOut size={20} strokeWidth={2} />

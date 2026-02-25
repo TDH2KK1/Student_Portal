@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Award, Search, TrendingUp, TrendingDown } from 'lucide-react';
 import { Table, Input, Select, Tag } from 'antd';
+import dayjs from 'dayjs';
 import { requestGetScoreStudent } from '../../config/studentCourse';
 
 function GradesPage() {
@@ -28,7 +29,7 @@ function GradesPage() {
     // Transform API data to match table structure
     const grades = scoreStudent.map((item) => ({
         id: item.id,
-        semester: item.course?.semester || 0,
+        semester: item.openCourse?.semester ?? item.course?.semester ?? 0,
         courseCode: item.course?.courseCode || 'N/A',
         courseName: item.course?.courseName || 'N/A',
         credits: item.course?.credit || 0,
@@ -39,22 +40,17 @@ function GradesPage() {
         status: item.status,
     }));
 
+    const month = dayjs().month() + 1; // 1-12
+    const currentSemester = month >= 2 && month <= 6 ? 2 : month >= 7 && month <= 8 ? 3 : 1;
+
     const getGradeColor = (score) => {
-        if (score === null) return 'default';
-        if (score >= 9.0) return 'green';
-        if (score >= 8.0) return 'blue';
-        if (score >= 7.0) return 'orange';
-        if (score >= 5.5) return 'yellow';
-        return 'red';
+        if (score === null || score === 0) return 'default';
+        return score >= 5 ? 'green' : 'red';
     };
 
     const getGradeText = (score) => {
-        if (score === null) return 'Chưa có điểm';
-        if (score >= 9.0) return 'Xuất sắc';
-        if (score >= 8.0) return 'Giỏi';
-        if (score >= 7.0) return 'Khá';
-        if (score >= 5.5) return 'Trung bình';
-        return 'Yếu';
+        if (score === null || score === 0) return 'Chưa có điểm';
+        return score >= 5 ? 'Đạt' : 'Không đạt';
     };
 
     const getStatusColor = (status) => {
@@ -129,9 +125,7 @@ function GradesPage() {
             width: 120,
             align: 'center',
             render: (score) => (
-                <span className="font-semibold text-blue-600">
-                    {score > 0 ? score.toFixed(1) : '-'}
-                </span>
+                <span className="font-semibold text-blue-600">{score > 0 ? score.toFixed(1) : '-'}</span>
             ),
         },
         {
@@ -141,9 +135,7 @@ function GradesPage() {
             width: 120,
             align: 'center',
             render: (score) => (
-                <span className="font-semibold text-orange-600">
-                    {score > 0 ? score.toFixed(1) : '-'}
-                </span>
+                <span className="font-semibold text-orange-600">{score > 0 ? score.toFixed(1) : '-'}</span>
             ),
         },
         {
@@ -153,9 +145,7 @@ function GradesPage() {
             width: 120,
             align: 'center',
             render: (score) => (
-                <span className="font-semibold text-purple-600">
-                    {score > 0 ? score.toFixed(1) : '-'}
-                </span>
+                <span className="font-semibold text-purple-600">{score > 0 ? score.toFixed(1) : '-'}</span>
             ),
         },
         {
@@ -183,7 +173,7 @@ function GradesPage() {
             ),
         },
         {
-            title: 'Xếp loại',
+            title: 'Kết quả',
             dataIndex: 'score',
             key: 'gradeText',
             width: 150,
@@ -196,16 +186,17 @@ function GradesPage() {
         },
     ];
 
-    const filteredGrades = grades.filter((grade) => {
-        const matchesSearch =
-            grade.courseCode.toLowerCase().includes(searchText.toLowerCase()) ||
-            grade.courseName.toLowerCase().includes(searchText.toLowerCase());
-        const matchesSemester = selectedSemester === 'all' || grade.semester.toString() === selectedSemester;
-        return matchesSearch && matchesSemester;
-    });
+    const filteredGrades = grades
+        .filter((g) => Number(g.semester) === currentSemester)
+        .filter((grade) => {
+            const matchesSearch =
+                grade.courseCode.toLowerCase().includes(searchText.toLowerCase()) ||
+                grade.courseName.toLowerCase().includes(searchText.toLowerCase());
+            return matchesSearch;
+        });
 
     // Calculate statistics - only for courses with scores
-    const gradesWithScore = grades.filter((g) => g.score !== null);
+    const gradesWithScore = filteredGrades.filter((g) => g.score !== null);
     const totalCredits = gradesWithScore.reduce((sum, grade) => sum + grade.credits, 0);
     const totalPoints = gradesWithScore.reduce((sum, grade) => sum + grade.score * grade.credits, 0);
     const gpa = totalCredits > 0 ? totalPoints / totalCredits : 0;
@@ -238,7 +229,7 @@ function GradesPage() {
     };
 
     // Get unique semesters from data
-    const uniqueSemesters = [...new Set(grades.map((g) => g.semester))].sort((a, b) => a - b);
+    const uniqueSemesters = [...new Set(filteredGrades.map((g) => g.semester))].sort((a, b) => a - b);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -306,8 +297,10 @@ function GradesPage() {
                             <Award size={24} className="text-white" />
                         </div>
                         <div>
-                            <p className="text-gray-600 text-sm">Xếp loại</p>
-                            <p className="text-2xl font-bold text-orange-600">{getGradeText(gpa)}</p>
+                            <p className="text-gray-600 text-sm">Kết quả</p>
+                            <p className="text-2xl font-bold text-orange-600">
+                                {gpa === 0 ? 'Chưa có điểm' : gpa >= 5 ? 'Đạt' : 'Không đạt'}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -340,8 +333,9 @@ function GradesPage() {
                     rowKey="id"
                     scroll={{ x: 1000 }}
                     pagination={{
-                        pageSize: 10,
+                        pageSize: 5,
                         showSizeChanger: true,
+                        pageSizeOptions: ['5', '10', '20', '50'],
                         showTotal: (total) => `Tổng ${total} môn học`,
                     }}
                     className="custom-table"

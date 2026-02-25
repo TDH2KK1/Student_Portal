@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, Plus, Search, CheckCircle, XCircle, Calendar, Clock, MapPin } from 'lucide-react';
 import { Table, Button, Input, Modal, message, Tag, Tooltip } from 'antd';
+import dayjs from 'dayjs';
 import { requestCreateStudentCourse, requestGetStudentCourses } from '../../config/studentCourse';
 
 function RegisterCoursesPage() {
@@ -141,8 +142,11 @@ function RegisterCoursesPage() {
                 }
                 if (record.availableSlots === 0) {
                     return (
-                        <Tag color="red" className="font-semibold">
-                            Đã đầy
+                        <Tag
+                            className="font-semibold"
+                            style={{ backgroundColor: '#e5e7eb', borderColor: '#e5e7eb', color: '#374151' }}
+                        >
+                            Chưa đăng ký
                         </Tag>
                     );
                 }
@@ -249,12 +253,18 @@ function RegisterCoursesPage() {
         });
     };
 
-    const filteredCourses = studentOpenCourses.filter(
-        (course) =>
-            course.courseCode?.toLowerCase().includes(searchText.toLowerCase()) ||
-            course.courseName?.toLowerCase().includes(searchText.toLowerCase()) ||
-            course.teacherName?.toLowerCase().includes(searchText.toLowerCase()),
-    );
+    const now = dayjs();
+    const month = now.month() + 1; // 1-12
+    const currentSemester = month >= 2 && month <= 6 ? 2 : month >= 7 && month <= 8 ? 3 : 1;
+
+    const filteredCourses = studentOpenCourses
+        .filter((c) => Number(c.semester) === currentSemester)
+        .filter(
+            (course) =>
+                course.courseCode?.toLowerCase().includes(searchText.toLowerCase()) ||
+                course.courseName?.toLowerCase().includes(searchText.toLowerCase()) ||
+                course.teacherName?.toLowerCase().includes(searchText.toLowerCase()),
+        );
 
     const totalCredits = selectedCourses.reduce((sum, course) => sum + course.credit, 0);
 
@@ -270,7 +280,7 @@ function RegisterCoursesPage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-6">
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
                     <p className="text-gray-600 text-sm mb-1">Môn đã chọn</p>
                     <p className="text-3xl font-bold" style={{ color: '#a11c2d' }}>
@@ -284,16 +294,18 @@ function RegisterCoursesPage() {
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
                     <p className="text-gray-600 text-sm mb-1">Môn còn chỗ</p>
                     <p className="text-3xl font-bold text-green-600">
-                        {
-                            studentOpenCourses.filter(
-                                (c) => c.availableSlots > 0 && c.statusRegistered !== 'registered',
-                            ).length
-                        }
+                        {filteredCourses.filter((c) => c.availableSlots > 0).length}
+                    </p>
+                </div>
+                <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
+                    <p className="text-gray-600 text-sm mb-1">Số môn đã đăng ký</p>
+                    <p className="text-3xl font-bold text-green-600">
+                        {filteredCourses.filter((c) => c.statusRegistered === 'registered').length}
                     </p>
                 </div>
                 <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
                     <p className="text-gray-600 text-sm mb-1">Tổng môn học</p>
-                    <p className="text-3xl font-bold text-orange-600">{studentOpenCourses.length}</p>
+                    <p className="text-3xl font-bold text-orange-600">{filteredCourses.length}</p>
                 </div>
             </div>
 
@@ -337,8 +349,8 @@ function RegisterCoursesPage() {
                     rowKey="id"
                     scroll={{ x: 1200 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        pageSize: 5,
+                        showSizeChanger: false,
                         showTotal: (total) => `Tổng ${total} môn học`,
                     }}
                     className="custom-table"

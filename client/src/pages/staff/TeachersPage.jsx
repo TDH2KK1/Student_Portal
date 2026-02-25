@@ -13,6 +13,8 @@ function TeachersPage() {
     const [loading, setLoading] = useState(false);
     const [roles, setRoles] = useState([]);
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
 
     useEffect(() => {
         fetchTeachers();
@@ -33,8 +35,12 @@ function TeachersPage() {
         try {
             const res = await requestGetAllUserAdmin();
             // Filter only teachers (role === 'teacher')
-            const teacherData = res.metadata.filter((user) => user.roleName === 'teacher');
+            const teacherData = (res.metadata || [])
+                .filter((user) => user.roleName === 'teacher')
+                .sort((a, b) => a.id - b.id);
             setTeachers(teacherData);
+            const lastPage = Math.max(1, Math.ceil(teacherData.length / pageSize));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách giảng viên');
@@ -186,7 +192,10 @@ function TeachersPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingTeacher(null);
-                    fetchTeachers();
+                    const totalAfter = teachers.length + (editingTeacher ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchTeachers();
                 } catch (error) {
                     message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
@@ -209,6 +218,15 @@ function TeachersPage() {
             (teacher.phone && teacher.phone.includes(searchText)) ||
             (teacher.address && teacher.address.toLowerCase().includes(searchText.toLowerCase())),
     );
+
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(filteredTeachers.length / pageSize));
+        if (tablePage > maxPage) setTablePage(maxPage);
+    }, [pageSize, tablePage, filteredTeachers.length]);
+
+    useEffect(() => {
+        setTablePage(1);
+    }, [searchText]);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -323,9 +341,12 @@ function TeachersPage() {
                     rowKey="id"
                     scroll={{ x: 1000 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredTeachers.length,
                         showTotal: (total) => `Tổng ${total} giảng viên`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />

@@ -23,6 +23,7 @@ import {
     ClassesPage as StaffClassesPage,
     SchedulePage as StaffSchedulePage,
     StudentsPage as StaffStudentsPage,
+    StaffProfilePage,
 } from '../pages/staff';
 
 import {
@@ -120,6 +121,10 @@ export const routes = [
         element: <StaffLayout />,
         children: [
             {
+                index: true,
+                element: <StaffSchedulePage />,
+            },
+            {
                 path: 'schedules',
                 element: <StaffSchedulePage />,
             },
@@ -130,6 +135,10 @@ export const routes = [
             {
                 path: 'students',
                 element: <StaffStudentsPage />,
+            },
+            {
+                path: 'profile',
+                element: <StaffProfilePage />,
             },
         ],
     },
@@ -165,7 +174,7 @@ export const routes = [
         children: [
             {
                 index: true,
-                element: <TeacherHomePage />,
+                element: <MyCoursesPage />,
             },
             {
                 path: 'my-courses',

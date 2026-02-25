@@ -21,7 +21,9 @@ class OpenCourseService {
     }
 
     async getOpenCourses() {
-        const openCourses = await openCourseModel.findAll();
+        const openCourses = await openCourseModel.findAll({
+            order: [['createdAt', 'ASC']],
+        });
         const data = await Promise.all(
             openCourses.map(async (openCourse) => {
                 const course = await courseModel.findOne({ where: { id: openCourse.dataValues.courseId } });
@@ -62,6 +64,20 @@ class OpenCourseService {
     async deleteOpenCourse(id) {
         const openCourse = await openCourseModel.destroy({ where: { id } });
         return openCourse;
+    }
+
+    async findByID(courseId) {
+        return await openCourseModel.findOne({
+            where: { courseId },
+            raw: true,
+        });
+    }
+
+    async findByCourseTeacherSemester(courseId, teacherId, semester) {
+        return await openCourseModel.findOne({
+            where: { courseId, teacherId, semester },
+            raw: true,
+        });
     }
 }
 

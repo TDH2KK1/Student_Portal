@@ -23,6 +23,8 @@ function StudentsPage() {
     const [roles, setRoles] = useState([]);
     const [userRole, setUserRole] = useState('');
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
 
     useEffect(() => {
         fetchStudents();
@@ -48,7 +50,10 @@ function StudentsPage() {
         setLoading(true);
         try {
             const res = await requestGetStaffStudents();
-            setStudents(res.metadata);
+            const sorted = (res.metadata || []).slice().sort((a, b) => a.id - b.id);
+            setStudents(sorted);
+            const lastPage = Math.max(1, Math.ceil(sorted.length / pageSize));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách sinh viên');
@@ -89,6 +94,29 @@ function StudentsPage() {
             key: 'fullName',
             width: 200,
             render: (text) => <span className="font-semibold text-gray-800">{text}</span>,
+        },
+        {
+            title: 'Mã SV',
+            dataIndex: 'studentCode',
+            key: 'studentCode',
+            width: 140,
+            render: (text) => <span className="font-mono text-gray-700">{text || 'Chưa có'}</span>,
+        },
+        {
+            title: 'Trạng thái',
+            dataIndex: 'status',
+            key: 'status',
+            width: 140,
+            render: (text) => {
+                const map = {
+                    active: 'Đang học',
+                    suspended: 'Tạm dừng',
+                    left: 'Nghỉ học',
+                    inactive: 'Không hoạt động',
+                    graduated: 'Tốt nghiệp',
+                };
+                return map[text] || 'Chưa có';
+            },
         },
         {
             title: 'Email',
@@ -195,6 +223,8 @@ function StudentsPage() {
             majorId: record.majorId,
             startDate: record.startDate ? dayjs(record.startDate) : null,
             endDate: record.endDate ? dayjs(record.endDate) : null,
+            studentCode: record.studentCode,
+            status: record.status || 'active',
         });
         setIsModalOpen(true);
     };
@@ -226,6 +256,7 @@ function StudentsPage() {
         setEditingStudent(null);
         setFilteredMajors([]);
         form.resetFields();
+        form.setFieldsValue({ status: 'active' });
         setIsModalOpen(true);
     };
 
@@ -242,6 +273,7 @@ function StudentsPage() {
                         endDate: values.endDate ? values.endDate.format('YYYY-MM-DD') : null,
                         departmentId: values.departmentId,
                         majorId: values.majorId,
+                        status: values.status || 'active',
                     };
 
                     if (editingStudent) {
@@ -256,7 +288,10 @@ function StudentsPage() {
                     form.resetFields();
                     setEditingStudent(null);
                     setFilteredMajors([]);
-                    fetchStudents();
+                    const totalAfter = students.length + (editingStudent ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchStudents();
                 } catch (error) {
                     console.log(error);
 
@@ -282,6 +317,15 @@ function StudentsPage() {
             (student.phone && student.phone.includes(searchText)) ||
             (student.address && student.address.toLowerCase().includes(searchText.toLowerCase())),
     );
+
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+        if (tablePage > maxPage) setTablePage(maxPage);
+    }, [pageSize, tablePage, filteredStudents.length]);
+
+    useEffect(() => {
+        setTablePage(1);
+    }, [searchText]);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -396,9 +440,12 @@ function StudentsPage() {
                     rowKey="id"
                     scroll={{ x: 1000 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredStudents.length,
                         showTotal: (total) => `Tổng ${total} sinh viên`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />
@@ -461,13 +508,25 @@ function StudentsPage() {
 
                     <div className="grid grid-cols-2 gap-4">
                         <Form.Item
+                            name="studentCode"
+                            label="Mã sinh viên"
+                            rules={[
+                                { required: true, message: 'Vui lòng nhập mã sinh viên!' },
+                                { max: 255, message: 'Mã sinh viên không quá 255 ký tự!' },
+                            ]}
+                        >
+                            <Input placeholder="VD: SV2021001" size="large" />
+                        </Form.Item>
+
+                        <Form.Item
                             name="phone"
                             label="Số điện thoại"
                             rules={[{ pattern: /^[0-9]{10,11}$/, message: 'Số điện thoại không hợp lệ!' }]}
                         >
                             <Input placeholder="VD: 0901234567" size="large" />
                         </Form.Item>
-
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
                         <Form.Item name="birthDay" label="Ngày sinh">
                             <DatePicker
                                 placeholder="Chọn ngày sinh"
@@ -476,11 +535,10 @@ function StudentsPage() {
                                 format="DD/MM/YYYY"
                             />
                         </Form.Item>
+                        <Form.Item name="address" label="Địa chỉ">
+                            <Input placeholder="VD: Hà Nội" size="large" />
+                        </Form.Item>
                     </div>
-
-                    <Form.Item name="address" label="Địa chỉ">
-                        <Input placeholder="VD: Hà Nội" size="large" />
-                    </Form.Item>
 
                     <div className="grid grid-cols-2 gap-4">
                         <Form.Item
@@ -543,6 +601,16 @@ function StudentsPage() {
                             />
                         </Form.Item>
                     </div>
+
+                    <Form.Item name="status" label="Trạng thái">
+                        <Select placeholder="Chọn trạng thái" size="large">
+                            <Select.Option value="active">Đang học</Select.Option>
+                            <Select.Option value="suspended">Tạm dừng</Select.Option>
+                            <Select.Option value="left">Nghỉ học</Select.Option>
+                            <Select.Option value="inactive">Không hoạt động</Select.Option>
+                            <Select.Option value="graduated">Tốt nghiệp</Select.Option>
+                        </Select>
+                    </Form.Item>
 
                     {!editingStudent && (
                         <Form.Item

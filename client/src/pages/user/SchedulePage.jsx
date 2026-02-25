@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Calendar, Clock, MapPin, User, BookOpen } from 'lucide-react';
-import { Table, Tag, message } from 'antd';
+import { Tag, message, Select } from 'antd';
+import dayjs from 'dayjs';
 import { requestGetMySchedule } from '../../config/ScheduleRequest';
 
 function SchedulePage() {
     const [schedules, setSchedules] = useState([]);
     const [loading, setLoading] = useState(false);
+    // Chọn tuần theo danh sách tuần trong học kỳ
 
     useEffect(() => {
         fetchSchedules();
@@ -126,7 +128,76 @@ function SchedulePage() {
     ];
 
     // Group schedules by day for summary view
-    const schedulesByDay = schedules.reduce((acc, schedule) => {
+    const month = dayjs().month() + 1; // 1-12
+    const year = dayjs().year();
+    const currentSemester = month >= 2 && month <= 6 ? 2 : month >= 7 && month <= 8 ? 3 : 1;
+
+    const getCurrentSemesterBounds = () => {
+        if (currentSemester === 1) {
+            const startYear = month >= 9 ? year : year - 1;
+            const endYear = month >= 9 ? year + 1 : year;
+            const start = dayjs(`${startYear}-09-01`);
+            const end = dayjs(`${endYear}-01-31`).endOf('day');
+            return { start, end };
+        }
+        if (currentSemester === 2) {
+            const start = dayjs(`${year}-02-01`);
+            const end = dayjs(`${year}-06-30`).endOf('day');
+            return { start, end };
+        }
+        const start = dayjs(`${year}-07-01`);
+        const end = dayjs(`${year}-08-31`).endOf('day');
+        return { start, end };
+    };
+
+    const { start: semStart, end: semEnd } = getCurrentSemesterBounds();
+
+    const getWeeksInSemester = () => {
+        const weeks = [];
+        const startDow = semStart.day();
+        const firstMonday =
+            startDow === 1 ? semStart.startOf('day') : semStart.add((8 - startDow) % 7, 'day').startOf('day');
+        let cur = firstMonday;
+        while (cur.isBefore(semEnd, 'day') || cur.isSame(semEnd, 'day')) {
+            const end = cur.add(6, 'day').endOf('day');
+            weeks.push({
+                start: cur,
+                end,
+                label: `Tuần ${weeks.length + 1} [Từ ${cur.format('DD/MM/YYYY')} -- Đến ${end.format('DD/MM/YYYY')}]`,
+            });
+            cur = cur.add(7, 'day');
+        }
+        return weeks;
+    };
+
+    const weeks = getWeeksInSemester();
+    const now = dayjs();
+    const defaultIndex =
+        weeks.findIndex((w) => now.isAfter(w.start, 'day') && now.isBefore(w.end, 'day')) !== -1
+            ? weeks.findIndex((w) => now.isAfter(w.start, 'day') && now.isBefore(w.end, 'day'))
+            : 0;
+    const [selectedWeekIndex, setSelectedWeekIndex] = useState(defaultIndex);
+
+    const isInCurrentSemesterRange = (startDate, endDate) => {
+        const s = dayjs(startDate);
+        const e = dayjs(endDate);
+        if (!s.isValid() || !e.isValid()) return true;
+        return !(e.isBefore(semStart, 'day') || s.isAfter(semEnd, 'day'));
+    };
+
+    const weekStart = weeks[selectedWeekIndex]?.start || semStart;
+    const weekEnd = weeks[selectedWeekIndex]?.end || semEnd;
+
+    const filteredSchedules = schedules.filter((s) => {
+        const sDate = dayjs(s.startDate);
+        const eDate = dayjs(s.endDate);
+        if (!sDate.isValid() || !eDate.isValid()) return true;
+        if (eDate.isBefore(weekStart, 'day')) return false;
+        if (sDate.isAfter(weekEnd, 'day')) return false;
+        return true;
+    });
+
+    const schedulesByDay = filteredSchedules.reduce((acc, schedule) => {
         const day = schedule.dayOfWeek;
         if (!acc[day]) {
             acc[day] = [];
@@ -191,14 +262,13 @@ function SchedulePage() {
                         <div>
                             <p className="text-gray-600 text-sm">Tổng tín chỉ</p>
                             <p className="text-3xl font-bold text-blue-600">
-                                {schedules.reduce((sum, s) => {
-                                    // Count each unique openCourseId only once
+                                {(() => {
                                     const uniqueCourses = [...new Set(schedules.map((sc) => sc.openCourseId))];
                                     return uniqueCourses.reduce((total, courseId) => {
                                         const course = schedules.find((sc) => sc.openCourseId === courseId);
                                         return total + (course?.credits || 0);
                                     }, 0);
-                                }, 0)}
+                                })()}
                             </p>
                         </div>
                     </div>
@@ -211,6 +281,17 @@ function SchedulePage() {
                     <Calendar size={20} />
                     Lịch học trong tuần
                 </h2>
+                <div className="mb-4 flex items-center gap-3">
+                    <Select
+                        value={selectedWeekIndex}
+                        onChange={(v) => setSelectedWeekIndex(v)}
+                        options={weeks.map((w, idx) => ({ label: w.label, value: idx }))}
+                        style={{ minWidth: 320 }}
+                    />
+                    <span className="text-sm text-gray-600">
+                        Tuần: {weekStart.format('DD/MM/YYYY')} — {weekEnd.format('DD/MM/YYYY')}
+                    </span>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {daysOrder.map((day) => {
                         const daySchedules = schedulesByDay[day] || [];
@@ -252,32 +333,8 @@ function SchedulePage() {
                     })}
                 </div>
             </div>
-
-            {/* Detail Table */}
-            <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-                <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: '#a11c2d' }}>
-                        <BookOpen size={20} />
-                        Chi tiết lịch học
-                    </h2>
-                </div>
-                <Table
-                    columns={columns}
-                    dataSource={schedules}
-                    loading={loading}
-                    rowKey="id"
-                    scroll={{ x: 1200 }}
-                    pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
-                        showTotal: (total) => `Tổng ${total} buổi học`,
-                    }}
-                    className="custom-table"
-                />
-            </div>
         </div>
     );
 }
 
 export default SchedulePage;
-

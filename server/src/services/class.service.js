@@ -35,7 +35,7 @@ class ClassService {
             where: whereClause,
             limit: parseInt(limit),
             offset: parseInt(offset),
-            order: [['createdAt', 'DESC']],
+            order: [['createdAt', 'ASC']],
         });
         const teachers = await userModel.findAll({ where: { roleId: idTeacher.id } });
         const departments = await departmentModel.findAll();
@@ -98,6 +98,27 @@ class ClassService {
 
     async checkClassRelations(id) {
         return ValidationService.checkClassRelations(id);
+    }
+
+    async findByName(className) { 
+        return classModel.findOne({ 
+            where: { className }, 
+            raw: true, 
+        }); 
+    }
+
+    async findByTeacherID(teacherId) { 
+        return classModel.findOne({ 
+            where: { teacherId }, 
+            raw: true, 
+        }); 
+    }
+
+    async findByClassID(classCode) { 
+        return classModel.findOne({ 
+            where: { classCode }, 
+            raw: true, 
+        }); 
     }
 }
 

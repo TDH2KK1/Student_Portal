@@ -1,11 +1,13 @@
 import { Award, Search, Download, Upload, Save } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
+import dayjs from 'dayjs';
 import { Button, message } from 'antd';
 import {
     requestGetCourseOfTeacher,
     requestGetGradesByCourse,
     requestBulkUpdateGrades,
     requestExportGrades,
+    requestUpdateStudentGrade,
 } from '../../config/TeacherRequest';
 
 function GradesPage() {
@@ -16,10 +18,21 @@ function GradesPage() {
     const [saving, setSaving] = useState(false);
 
     // Fetch courses
+    const getCurrentSemester = () => {
+        const m = dayjs().month() + 1; // 1-12
+        if (m >= 2 && m <= 6) return 2;
+        if (m >= 7 && m <= 8) return 3;
+        return 1; // 9-1
+    };
+
     const fetchCourses = async () => {
         try {
             const res = await requestGetCourseOfTeacher();
-            const coursesData = res.metadata.map((course) => ({
+            const curSem = getCurrentSemester();
+            const allCourses = res.metadata || [];
+            const filtered = allCourses.filter((c) => Number(c.semester) === curSem);
+            const base = filtered.length > 0 ? filtered : allCourses;
+            const coursesData = base.map((course) => ({
                 id: course.id,
                 name: `${course.courseName} - ${course.courseCode || ''}`,
             }));
@@ -95,24 +108,24 @@ function GradesPage() {
 
         setSaving(true);
         try {
-            // Chuyển đổi dữ liệu theo format mới
-            const studentsData = grades.map((grade) => ({
-                studentId: grade.studentId,
-                attendanceScore: grade.attendance || 0,
-                midtermScore: grade.midterm || 0,
-                finalScore: grade.final || 0,
-            }));
+            const results = await Promise.allSettled(
+                grades.map((g) =>
+                    requestUpdateStudentGrade(g.id, {
+                        attendanceScore: g.attendance || 0,
+                        midtermScore: g.midterm || 0,
+                        finalScore: g.final || 0,
+                    }),
+                ),
+            );
 
-            const res = await requestBulkUpdateGrades(selectedCourse, studentsData);
-            message.success(`Đã lưu điểm thành công! (${res.metadata.successCount}/${res.metadata.total} sinh viên)`);
+            const successCount = results.filter((r) => r.status === 'fulfilled').length;
+            const errorCount = results.filter((r) => r.status === 'rejected').length;
+            const total = results.length;
 
-            // Hiển thị lỗi nếu có
-            if (res.metadata.errors && res.metadata.errors.length > 0) {
-                console.warn('Một số sinh viên không cập nhật được:', res.metadata.errors);
-            }
+            message.success(`Đã lưu điểm thành công! (${successCount}/${total} sinh viên)`);
 
-            // Refresh data
-            fetchGrades(selectedCourse);
+            // Đồng bộ lại dữ liệu từ server để phản ánh trạng thái thực tế
+            await fetchGrades(selectedCourse);
         } catch (error) {
             message.error(error.response?.data?.message || 'Lỗi khi lưu điểm');
             console.error(error);
@@ -159,26 +172,16 @@ function GradesPage() {
 
     // Calculate statistics
     const statistics = useMemo(() => {
-        if (grades.length === 0) {
-            return {
-                average: 0,
-                total: 0,
-                passed: 0,
-                failed: 0,
-            };
+        // Chỉ tính thống kê cho những sinh viên đã có điểm thực sự (> 0)
+        const graded = grades.filter((g) => (g.attendance || g.midterm || g.final) > 0);
+        if (graded.length === 0) {
+            return { average: 0, total: 0, passed: 0, failed: 0 };
         }
-
-        const total = grades.reduce((sum, g) => sum + g.total, 0);
-        const average = total / grades.length;
-        const passed = grades.filter((g) => g.total >= 5).length;
-        const failed = grades.filter((g) => g.total < 5).length;
-
-        return {
-            average,
-            total: grades.length,
-            passed,
-            failed,
-        };
+        const totalSum = graded.reduce((sum, g) => sum + g.total, 0);
+        const average = totalSum / graded.length;
+        const passed = graded.filter((g) => g.total >= 5).length;
+        const failed = graded.filter((g) => g.total < 5).length;
+        return { average, total: graded.length, passed, failed };
     }, [grades]);
 
     return (

@@ -19,11 +19,11 @@ function DepartmentsPage() {
     // Pagination state
     const [pagination, setPagination] = useState({
         current: 1,
-        pageSize: 10,
+        pageSize: 5,
         total: 0,
     });
 
-    const fetchDepartments = useCallback(async (page = 1, limit = 10, search = '') => {
+    const fetchDepartments = useCallback(async (page = 1, limit = 5, search = '') => {
         setLoading(true);
         try {
             const res = await requestGetDepartments({ page, limit, search });
@@ -199,7 +199,10 @@ function DepartmentsPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingDepartment(null);
-                    fetchDepartments(pagination.current, pagination.pageSize, searchText);
+                    const totalAfter = pagination.total + (editingDepartment ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pagination.pageSize));
+                    setPagination((prev) => ({ ...prev, current: lastPageAfter, total: totalAfter }));
+                    fetchDepartments(lastPageAfter, pagination.pageSize, searchText);
                 } catch (error) {
                     message.error(editingDepartment ? 'Lỗi khi cập nhật khoa' : 'Lỗi khi thêm khoa');
                 }
@@ -268,9 +271,8 @@ function DepartmentsPage() {
                         current: pagination.current,
                         pageSize: pagination.pageSize,
                         total: pagination.total,
-                        showSizeChanger: true,
+                        showSizeChanger: false,
                         showTotal: (total) => `Tổng ${total} khoa`,
-                        pageSizeOptions: ['10', '20', '50'],
                     }}
                     onChange={handleTableChange}
                     className="custom-table"

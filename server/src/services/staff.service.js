@@ -102,7 +102,9 @@ class StaffService {
      */
     async getClasses() {
         const idTeacher = await modelRole.findOne({ where: { name: 'teacher' } });
-        const classes = await classModel.findAll();
+        const classes = await classModel.findAll({
+            order: [['createdAt', 'ASC']],
+        });
         const teachers = await userModel.findAll({ where: { roleId: idTeacher.id } });
         const departments = await departmentModel.findAll();
 
@@ -315,6 +317,7 @@ class StaffService {
             studentCode,
             startDate,
             endDate,
+            status,
         } = studentData;
 
         // Kiểm tra email đã tồn tại chưa
@@ -351,6 +354,7 @@ class StaffService {
             startDate,
             endDate,
             roleId: studentRole.id,
+            status,
         });
 
         return newStudent;
@@ -372,6 +376,7 @@ class StaffService {
             studentCode,
             startDate,
             endDate,
+            status,
         } = updateData;
 
         // Tìm sinh viên cần cập nhật
@@ -409,6 +414,7 @@ class StaffService {
             studentCode: studentCode || studentToUpdate.studentCode,
             startDate: startDate || studentToUpdate.startDate,
             endDate: endDate || studentToUpdate.endDate,
+            status: status || studentToUpdate.status,
         });
 
         return studentToUpdate;
@@ -437,6 +443,7 @@ class StaffService {
                 },
             ],
             attributes: { exclude: ['password'] },
+            order: [['createdAt', 'ASC']],
         });
 
         return students;

@@ -1,5 +1,6 @@
 import { User, Edit2, Mail, Phone, MapPin, Calendar, GraduationCap, Building2, X } from 'lucide-react';
 import { Button, Form, Input, message, DatePicker, Modal } from 'antd';
+import { requestChangePassword } from '../../config/UserRequest';
 import { useStore } from '../../hooks/useStore';
 import { requestUpdateProfile } from '../../config/UserRequest';
 import dayjs from 'dayjs';
@@ -9,6 +10,8 @@ function ProfilePage() {
     const [form] = Form.useForm();
     const [loading, setLoading] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isChangePwOpen, setIsChangePwOpen] = useState(false);
+    const [pwForm] = Form.useForm();
 
     const { dataUser, fetchAuth } = useStore();
 
@@ -162,6 +165,14 @@ function ProfilePage() {
                         >
                             Chỉnh sửa thông tin
                         </Button>
+                        <Button
+                            size="large"
+                            onClick={() => setIsChangePwOpen(true)}
+                            style={{ height: '48px', borderRadius: '12px', fontWeight: 600 }}
+                            className="flex-1"
+                        >
+                            Đổi mật khẩu
+                        </Button>
                     </div>
                 </div>
 
@@ -270,6 +281,68 @@ function ProfilePage() {
                             Hủy
                         </Button>
                     </div>
+                </Form>
+            </Modal>
+            <Modal
+                title={<span>Đổi mật khẩu</span>}
+                open={isChangePwOpen}
+                onOk={() => {
+                    pwForm.validateFields().then(async (values) => {
+                        try {
+                            await requestChangePassword({
+                                currentPassword: values.currentPassword,
+                                newPassword: values.newPassword,
+                            });
+                            message.success('Đổi mật khẩu thành công');
+                            setIsChangePwOpen(false);
+                            pwForm.resetFields();
+                        } catch (error) {
+                            message.error(error.response?.data?.message || 'Có lỗi xảy ra');
+                        }
+                    });
+                }}
+                onCancel={() => {
+                    setIsChangePwOpen(false);
+                    pwForm.resetFields();
+                }}
+                okText="Cập nhật"
+                cancelText="Hủy"
+            >
+                <Form form={pwForm} layout="vertical">
+                    <Form.Item
+                        name="currentPassword"
+                        label="Mật khẩu hiện tại"
+                        rules={[{ required: true, message: 'Nhập mật khẩu hiện tại' }]}
+                    >
+                        <Input.Password size="large" />
+                    </Form.Item>
+                    <Form.Item
+                        name="newPassword"
+                        label="Mật khẩu mới"
+                        rules={[
+                            { required: true, message: 'Nhập mật khẩu mới' },
+                            { min: 6, message: 'Tối thiểu 6 ký tự' },
+                        ]}
+                    >
+                        <Input.Password size="large" />
+                    </Form.Item>
+                    <Form.Item
+                        name="confirmPassword"
+                        label="Xác nhận mật khẩu"
+                        dependencies={['newPassword']}
+                        rules={[
+                            { required: true, message: 'Xác nhận mật khẩu' },
+                            ({ getFieldValue }) => ({
+                                validator(_, value) {
+                                    return !value || getFieldValue('newPassword') === value
+                                        ? Promise.resolve()
+                                        : Promise.reject(new Error('Mật khẩu không khớp'));
+                                },
+                            }),
+                        ]}
+                    >
+                        <Input.Password size="large" />
+                    </Form.Item>
                 </Form>
             </Modal>
         </div>

@@ -33,7 +33,7 @@ class MajorsService {
             where: whereClause,
             limit: parseInt(limit),
             offset: parseInt(offset),
-            order: [['createdAt', 'DESC']],
+            order: [['createdAt', 'ASC']],
         });
 
         const departments = await modelDepartment.findAll();
@@ -86,6 +86,20 @@ class MajorsService {
 
     async checkMajorRelations(id) {
         return ValidationService.checkMajorRelations(id);
+    }
+
+    async findByID(majorCode) {
+        return majorModel.findOne({ 
+            where: { majorCode },
+            raw: true
+        });
+    }
+
+    async findByName(majorName) {
+        return majorModel.findOne({ 
+            where: { majorName },
+            raw: true
+        });
     }
 }
 

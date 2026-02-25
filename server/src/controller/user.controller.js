@@ -3,27 +3,30 @@ const { OK } = require('../core/success.response');
 const UserService = require('../services/users.service');
 
 function setCookie(res, token, refreshToken) {
+    const isProd = process.env.NODE_ENV === 'production';
+    const sameSite = isProd ? 'Strict' : 'Lax';
+
     // Cookie token
     res.cookie('token', token, {
         httpOnly: true,
-        secure: true,
-        sameSite: 'Strict',
+        secure: isProd,
+        sameSite,
         maxAge: 15 * 60 * 1000,
     });
 
     // Cookie trạng thái login
     res.cookie('logged', 1, {
         httpOnly: false,
-        secure: true,
-        sameSite: 'Strict',
+        secure: isProd,
+        sameSite,
         maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     // Cookie refreshToken
     res.cookie('refreshToken', refreshToken, {
         httpOnly: true,
-        secure: true,
-        sameSite: 'Strict',
+        secure: isProd,
+        sameSite,
         maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 }
@@ -42,6 +45,9 @@ class UserController {
             endDate,
             departmentId,
             majorId,
+            classId,
+            studentCode,
+            status,
         } = req.body;
         if (!fullName || !email || !password) {
             throw new BadRequestError('Vui lòng nhập đầy đủ thông tin');
@@ -59,6 +65,9 @@ class UserController {
             endDate,
             departmentId,
             majorId,
+            classId,
+            studentCode,
+            status,
         });
 
         return new OK({ message: 'Tạo user thành công', metadata: data }).send(res);
@@ -154,6 +163,8 @@ class UserController {
             departmentId,
             majorId,
             classId,
+            studentCode,
+            status,
         } = req.body;
         const data = await UserService.updateStudent(
             id,
@@ -169,6 +180,8 @@ class UserController {
             departmentId,
             majorId,
             classId,
+            studentCode,
+            status,
         );
         new OK({ message: 'success', metadata: data }).send(res);
     }
@@ -181,10 +194,7 @@ class UserController {
 
     async updateTeacher(req, res) {
         const { id } = req.params;
-
-        const { fullName, email, password, role, birthDay, phone, address, startDate, endDate, departmentId, majorId } =
-            req.body;
-        const data = await UserService.updateTeacher(id, {
+        const {
             fullName,
             email,
             password,
@@ -196,10 +206,56 @@ class UserController {
             endDate,
             departmentId,
             majorId,
-        });
+            status,
+        } = req.body;
+        const data = await UserService.updateTeacher(
+            id,
+            fullName,
+            email,
+            password,
+            role,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+            departmentId,
+            majorId,
+            status,
+        );
         new OK({ message: 'success', metadata: data }).send(res);
     }
-
+    
+    async updateStaff(req, res) {
+        const { id } = req.params;
+        const {
+            fullName,
+            email,
+            password,
+            role,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+            status,
+        } = req.body;
+        const data = await UserService.updateStaff(
+            id,
+            fullName,
+            email,
+            password,
+            role,
+            birthDay,
+            phone,
+            address,
+            startDate,
+            endDate,
+            status,
+        );
+        new OK({ message: 'success', metadata: data }).send(res);
+    }
+    
     async updateProfile(req, res) {
         const { id } = req.user;
         const { fullName, phone, address, birthDay } = req.body;
@@ -212,6 +268,25 @@ class UserController {
         });
 
         return new OK({ message: 'Cập nhật thông tin thành công', metadata: data }).send(res);
+    }
+
+    async changePassword(req, res) {
+        const { id } = req.user;
+        const { currentPassword, newPassword } = req.body;
+        const data = await UserService.changePassword(id, currentPassword, newPassword);
+        return new OK({ message: 'Đổi mật khẩu thành công', metadata: data }).send(res);
+    }
+
+    async forgotPassword(req, res) {
+        const { email } = req.body;
+        const data = await UserService.forgotPassword(email);
+        return new OK({ message: 'OTP đã được gửi', metadata: data }).send(res);
+    }
+
+    async resetPassword(req, res) {
+        const { email, otp, newPassword } = req.body;
+        const data = await UserService.resetPassword(email, otp, newPassword);
+        return new OK({ message: 'Đặt lại mật khẩu thành công', metadata: data }).send(res);
     }
 }
 

@@ -21,18 +21,26 @@ function CoursesPage() {
     const [filteredMajors, setFilteredMajors] = useState([]);
     const [loading, setLoading] = useState(false);
     const [form] = Form.useForm();
+    const [tablePage, setTablePage] = useState(1);
+    const pageSize = 5;
+    const [serverTotal, setServerTotal] = useState(0);
 
     useEffect(() => {
-        fetchCourses();
+        fetchCourses(tablePage, pageSize, searchText);
         fetchDepartments();
         fetchMajors();
     }, []);
 
-    const fetchCourses = async () => {
+    const fetchCourses = async (page = 1, limit = pageSize, search = '') => {
         setLoading(true);
         try {
-            const res = await requestGetCourses();
-            setCourses(res.metadata);
+            const res = await requestGetCourses({ page, limit, search });
+            const sorted = (res.metadata || []).slice();
+            setCourses(sorted);
+            const total = res.pagination?.total || sorted.length;
+            setServerTotal(total);
+            const lastPage = Math.max(1, Math.ceil(total / limit));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách môn học');
@@ -232,7 +240,6 @@ function CoursesPage() {
             .then(async (values) => {
                 try {
                     if (editingCourse) {
-                        // TODO: Call update API
                         await requestUpdateCourse(editingCourse.id, values);
                         message.success('Cập nhật môn học thành công!');
                     } else {
@@ -244,13 +251,17 @@ function CoursesPage() {
                     form.resetFields();
                     setEditingCourse(null);
                     setFilteredMajors([]);
-                    fetchCourses();
+                    const totalAfter = serverTotal + (editingCourse ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchCourses(lastPageAfter, pageSize, searchText);
                 } catch (error) {
-                    message.error(editingCourse ? 'Lỗi khi cập nhật môn học' : 'Lỗi khi thêm môn học');
+                    // message.error(editingCourse ? 'Lỗi khi cập nhật môn học' : 'Lỗi khi thêm môn học');
+                    message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
             })
-            .catch((error) => {
-                console.log('Validation error:', error);
+            .catch((err) => {
+                message.error('Vui lòng nhập đúng điều kiện');
             });
     };
 
@@ -297,7 +308,7 @@ function CoursesPage() {
                         <div>
                             <p className="text-gray-600 text-sm">Tổng môn học</p>
                             <p className="text-3xl font-bold" style={{ color: '#a11c2d' }}>
-                                {courses.length}
+                                {serverTotal}
                             </p>
                         </div>
                     </div>
@@ -386,9 +397,15 @@ function CoursesPage() {
                     rowKey="id"
                     scroll={{ x: 1200 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: serverTotal,
                         showTotal: (total) => `Tổng ${total} môn học`,
+                        onChange: (page) => {
+                            setTablePage(page);
+                            fetchCourses(page, pageSize, searchText);
+                        },
                     }}
                     className="custom-table"
                 />
@@ -464,7 +481,7 @@ function CoursesPage() {
                             >
                                 {departments.map((dept) => (
                                     <Select.Option key={dept.id} value={dept.id}>
-                                        {dept.departmentCode} - {dept.departmentName}
+                                        {dept.departmentName}
                                     </Select.Option>
                                 ))}
                             </Select>
@@ -484,7 +501,7 @@ function CoursesPage() {
                             >
                                 {filteredMajors.map((major) => (
                                     <Select.Option key={major.id} value={major.id}>
-                                        {major.majorCode} - {major.majorName}
+                                        {major.majorName}
                                     </Select.Option>
                                 ))}
                             </Select>
@@ -497,10 +514,10 @@ function CoursesPage() {
                             label="Số tín chỉ"
                             rules={[
                                 { required: true, message: 'Vui lòng nhập số tín chỉ!' },
-                                { type: 'number', min: 1, max: 10, message: 'Tín chỉ từ 1-10!' },
+                                { type: 'number', min: 0, max: 10, message: 'Tín chỉ từ 0-10!' },
                             ]}
                         >
-                            <InputNumber placeholder="VD: 3" size="large" style={{ width: '100%' }} min={1} max={10} />
+                            <InputNumber placeholder="VD: 3" size="large" style={{ width: '100%' }} />
                         </Form.Item>
 
                         <Form.Item
@@ -508,10 +525,10 @@ function CoursesPage() {
                             label="Học kỳ"
                             rules={[
                                 { required: true, message: 'Vui lòng nhập học kỳ!' },
-                                { type: 'number', min: 1, max: 8, message: 'Học kỳ từ 1-8!' },
+                                { type: 'number', min: 1, max: 3, message: 'Học kỳ từ 1-3!' },
                             ]}
                         >
-                            <InputNumber placeholder="VD: 1" size="large" style={{ width: '100%' }} min={1} max={8} />
+                            <InputNumber placeholder="VD: 1" size="large" style={{ width: '100%' }} />
                         </Form.Item>
                     </div>
 

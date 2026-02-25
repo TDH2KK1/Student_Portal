@@ -1,124 +1,68 @@
-const { google } = require('googleapis');
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
-const CLIENT_ID = process.env.CLIENT_ID;
-const CLIENT_SECRET = process.env.CLIENT_SECRET;
-const REDIRECT_URI = process.env.REDIRECT_URI;
-const REFRESH_TOKEN = process.env.REFRESH_TOKEN;
+const USER_EMAIL = process.env.USER_EMAIL;
+const RAW_EMAIL_APP_PASSWORD = process.env.EMAIL_APP_PASSWORD;
+const EMAIL_APP_PASSWORD = RAW_EMAIL_APP_PASSWORD ? RAW_EMAIL_APP_PASSWORD.replace(/\s+/g, '') : undefined;
 
-const oAuth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI);
-oAuth2Client.setCredentials({ refresh_token: REFRESH_TOKEN });
+const createTransports = () => {
+    if (!USER_EMAIL || !EMAIL_APP_PASSWORD) return [];
+    const commonAuth = { user: USER_EMAIL, pass: EMAIL_APP_PASSWORD };
+    return [
+        // Attempt 1: service=gmail (simplest for App Password)
+        { service: 'gmail', auth: commonAuth },
+        // Attempt 2: SMTP 465
+        { host: 'smtp.gmail.com', port: 465, secure: true, auth: commonAuth },
+        // Attempt 3: SMTP 587 STARTTLS
+        { host: 'smtp.gmail.com', port: 587, secure: false, auth: commonAuth },
+    ];
+};
 
 const SendMailForgotPassword = async (email, otp) => {
     try {
-        const accessToken = await oAuth2Client.getAccessToken();
-        const transport = nodemailer.createTransport({
-            service: 'gmail',
-            auth: {
-                type: 'OAuth2',
-                user: process.env.EMAIL_USER,
-                clientId: CLIENT_ID,
-                clientSecret: CLIENT_SECRET,
-                refreshToken: REFRESH_TOKEN,
-                accessToken: accessToken,
-            },
-        });
-
-        const info = await transport.sendMail({
-            from: `"Moho" <${process.env.EMAIL_USER}>`,
-            to: email,
-            subject: 'Yêu cầu đặt lại mật khẩu',
-            text: `Mã OTP để đặt lại mật khẩu của bạn là: ${otp}`,
-            html: `
-            <!DOCTYPE html>
+        const transports = createTransports();
+        if (!transports.length) throw new Error('Email is not configured');
+        let info = null;
+        let lastErr = null;
+        for (let i = 0; i < transports.length; i++) {
+            try {
+                const transporter = nodemailer.createTransport(transports[i]);
+                info = await transporter.sendMail({
+                    from: `"Student Portal App" <${USER_EMAIL}>`,
+                    to: email,
+                    subject: `${otp} là mã xác nhận đặt lại mật khẩu của bạn`,
+                    text: `Xin chào,\n\nMã xác nhận đặt lại mật khẩu của bạn là: ${otp}\n\nNếu bạn không yêu cầu điều này, vui lòng bỏ qua email này.\n\nTrân trọng,\nMoho`,
+                    html: `
             <html lang="vi">
             <head>
                 <meta charset="UTF-8">
                 <style>
-                    body {
-                        font-family: 'Roboto', sans-serif;
-                        background-color: #f2f4f8;
-                        margin: 0;
-                        padding: 0;
-                        color: #2d3436;
-                    }
-                    .container {
-                        max-width: 600px;
-                        margin: 30px auto;
-                        background-color: #ffffff;
-                        border-radius: 10px;
-                        overflow: hidden;
-                        box-shadow: 0 6px 12px rgba(0,0,0,0.1);
-                    }
-                    .header {
-                        background: linear-gradient(135deg, #6c5ce7, #a29bfe);
-                        padding: 30px;
-                        color: #ffffff;
-                        text-align: center;
-                    }
-                    .header h2 {
-                        margin: 0;
-                        font-size: 22px;
-                    }
-                    .content {
-                        padding: 30px;
-                    }
-                    .message {
-                        font-size: 16px;
-                        margin-bottom: 20px;
-                        line-height: 1.6;
-                    }
-                    .otp-box {
-                        text-align: center;
-                        background-color: #f1f2f6;
-                        border: 1px dashed #6c5ce7;
-                        padding: 20px;
-                        font-size: 24px;
-                        font-weight: bold;
-                        color: #6c5ce7;
-                        border-radius: 10px;
-                        letter-spacing: 4px;
-                    }
-                    .footer {
-                        text-align: center;
-                        font-size: 14px;
-                        padding: 20px;
-                        background-color: #f1f2f6;
-                        color: #636e72;
-                    }
+                    body { font-family: Arial, sans-serif; background-color: #fff; color: #333; padding: 20px; }
+                    .otp { font-size: 28px; font-weight: bold; color: #1877f2; text-align: center; margin: 30px 0; letter-spacing: 4px; }
+                    .note { font-size: 16px; line-height: 1.5; text-align: center; }
                 </style>
             </head>
             <body>
-                <div class="container">
-                    <div class="header">
-                        <h2>Yêu cầu đặt lại mật khẩu</h2>
-                    </div>
-                    <div class="content">
-                        <div class="message">
-                            Bạn hoặc ai đó đã yêu cầu đặt lại mật khẩu cho tài khoản sử dụng địa chỉ email này.
-                        </div>
-                        <div class="message">
-                            Vui lòng sử dụng mã OTP bên dưới để xác nhận và đặt lại mật khẩu:
-                        </div>
-                        <div class="otp-box">${otp}</div>
-                        <div class="message">
-                            Nếu bạn không yêu cầu điều này, vui lòng bỏ qua email này.
-                        </div>
-                    </div>
-                    <div class="footer">
-                        Trân trọng,<br/>
-                        <strong>Moho</strong>
-                    </div>
-                </div>
+                <p class="note">Bạn hoặc ai đó đã yêu cầu đặt lại mật khẩu cho tài khoản sử dụng địa chỉ email này.</p>
+                <p class="note">Vui lòng nhập mã xác nhận bên dưới để tiếp tục:</p>
+                <div class="otp">${otp}</div>
+                <p class="note">Nếu bạn không yêu cầu điều này, vui lòng bỏ qua email này.</p>
+                <p class="note">Trân trọng,<br><strong>Student Portal App</strong></p>
             </body>
             </html>
             `,
-        });
-
-        console.log('Forgot password email sent:', info.messageId);
+                });
+                console.log('Forgot password email sent via attempt', i + 1, info.messageId);
+                return true;
+            } catch (err) {
+                lastErr = err;
+                console.log('Send mail attempt failed', i + 1, err?.message || err);
+            }
+        }
+        if (!info) throw lastErr || new Error('Unknown email send error');
     } catch (error) {
         console.log('Error sending forgot password email:', error);
+        throw error;
     }
 };
 

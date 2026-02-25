@@ -48,7 +48,7 @@ const openCourseModel = connect.define(
         },
     },
     {
-        freezeTableName: true, // 👈 Giữ nguyên tên bảng là 'users'
+        freezeTableName: true, // 👈 Giữ nguyên tên bảng là 'openCourses'
         timestamps: true,
     },
 );

@@ -17,18 +17,6 @@ function AdminLayout() {
                         {/* Search Bar */}
                         <div className="flex-1 max-w-xl">
                             <div className="relative group">
-                                <Search
-                                    className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 group-hover:text-primary transition-colors"
-                                    size={20}
-                                />
-                                <input
-                                    type="text"
-                                    placeholder="Tìm kiếm học phần, sinh viên, giảng viên..."
-                                    className="w-full pl-12 pr-4 py-3.5 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-primary hover:border-gray-300 transition-all duration-300 bg-gray-50 focus:bg-white text-sm font-medium"
-                                    style={{
-                                        boxShadow: '0 2px 4px rgba(0,0,0,0.04)',
-                                    }}
-                                />
                             </div>
                         </div>
 

@@ -58,19 +58,18 @@ function StudentsPage() {
     };
 
     const filteredStudents = useMemo(() => {
+        const search = (searchTerm || '').toLowerCase();
         return students.filter((student) => {
-            const matchesCourse =
-                selectedCourse === 'all' ||
-                student.openCourseId === selectedCourse ||
-                student.courseName === courses.find((c) => c.id === selectedCourse)?.name;
+            const courseIdCandidates = [student.openCourseId, student.courseId].filter(Boolean).map((v) => String(v));
+            const matchesCourse = selectedCourse === 'all' || courseIdCandidates.includes(String(selectedCourse));
 
-            const matchesSearch =
-                student.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                student.studentCode?.includes(searchTerm);
+            const name = (student.fullName || '').toLowerCase();
+            const code = student.studentCode || '';
+            const matchesSearch = name.includes(search) || code.includes(searchTerm);
 
             return matchesCourse && matchesSearch;
         });
-    }, [students, selectedCourse, searchTerm, courses]);
+    }, [students, selectedCourse, searchTerm]);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -146,18 +145,31 @@ function StudentsPage() {
                 ) : (
                     <>
                         <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead className="bg-gradient-to-r from-primary to-secondary text-white">
+                            <table className="w-full table-fixed min-w-[900px]">
+                                <thead
+                                    className="text-white uppercase"
+                                    style={{ background: 'linear-gradient(135deg, #a11c2d 0%, #d4374a 100%)' }}
+                                >
                                     <tr>
-                                        <th className="px-6 py-4 text-left font-semibold">Sinh viên</th>
-                                        <th className="px-6 py-4 text-left font-semibold">Mã SV</th>
-                                        <th className="px-6 py-4 text-left font-semibold">Lớp</th>
-                                        <th className="px-6 py-4 text-left font-semibold">Học phần</th>
-                                        <th className="px-6 py-4 text-left font-semibold">Điểm TB</th>
-                                        <th className="px-6 py-4 text-left font-semibold">Liên hệ</th>
+                                        <th className="px-6 py-3 text-left text-sm font-semibold tracking-wide">
+                                            Sinh viên
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-sm font-semibold tracking-wide">
+                                            Mã SV
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-sm font-semibold tracking-wide">Lớp</th>
+                                        <th className="px-6 py-3 text-left text-sm font-semibold tracking-wide">
+                                            Học phần
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-sm font-semibold tracking-wide">
+                                            Điểm TB
+                                        </th>
+                                        <th className="px-6 py-3 text-left text-sm font-semibold tracking-wide">
+                                            Liên hệ
+                                        </th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody className="divide-y divide-gray-100">
                                     {filteredStudents.map((student, index) => (
                                         <tr
                                             key={student.id}
@@ -166,30 +178,23 @@ function StudentsPage() {
                                             }`}
                                         >
                                             <td className="px-6 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div
-                                                        className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                                                        style={{
-                                                            background:
-                                                                'linear-gradient(135deg, #a11c2d 0%, #f05a6b 100%)',
-                                                        }}
-                                                    >
-                                                        {getInitials(student.fullName)}
-                                                    </div>
-                                                    <span className="font-semibold text-gray-800">
-                                                        {student.fullName}
-                                                    </span>
-                                                </div>
+                                                <span className="font-medium text-gray-900 whitespace-nowrap">
+                                                    {student.fullName}
+                                                </span>
                                             </td>
                                             <td className="px-6 py-4">
-                                                <span className="font-mono text-gray-600">{student.studentCode}</span>
+                                                <span className="font-mono text-gray-700 whitespace-nowrap">
+                                                    {student.studentCode}
+                                                </span>
                                             </td>
                                             <td className="px-6 py-4">
-                                                <span className="text-gray-700">{student.className}</span>
+                                                <span className="text-gray-800 whitespace-nowrap">
+                                                    {student.className}
+                                                </span>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col gap-1">
-                                                    <span className="px-3 py-1 bg-red-100 text-primary rounded-lg text-sm font-semibold inline-block">
+                                                    <span className="px-3 py-1 bg-blue-50 text-blue-700 rounded-md text-sm font-medium inline-block whitespace-nowrap">
                                                         {student.courseName}
                                                     </span>
                                                     <span className="text-xs text-gray-500">{student.courseCode}</span>
@@ -198,7 +203,7 @@ function StudentsPage() {
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2">
                                                     <Award size={16} className="text-yellow-500" />
-                                                    <span className="font-bold text-gray-800">
+                                                    <span className="font-semibold text-gray-900">
                                                         {student.totalScore ? student.totalScore.toFixed(1) : '0.0'}
                                                     </span>
                                                 </div>
@@ -207,14 +212,14 @@ function StudentsPage() {
                                                 <div className="flex gap-2">
                                                     <a
                                                         href={`mailto:${student.email}`}
-                                                        className="p-2 hover:bg-red-50 rounded-lg transition-all"
+                                                        className="p-2 hover:bg-gray-100 rounded-md transition-colors"
                                                         title={student.email}
                                                     >
                                                         <Mail size={18} className="text-primary" />
                                                     </a>
                                                     <a
                                                         href={`tel:${student.phone}`}
-                                                        className="p-2 hover:bg-red-50 rounded-lg transition-all"
+                                                        className="p-2 hover:bg-gray-100 rounded-md transition-colors"
                                                         title={student.phone}
                                                     >
                                                         <Phone size={18} className="text-primary" />

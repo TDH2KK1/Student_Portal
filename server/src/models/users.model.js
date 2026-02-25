@@ -61,6 +61,11 @@ const User = connect.define(
             type: DataTypes.UUID,
             allowNull: true,
         },
+        status: {
+            type: DataTypes.ENUM('active', 'inactive', 'left', 'suspended', 'graduated'),
+            allowNull: false,
+            defaultValue: 'active',
+        },
     },
     {
         freezeTableName: true, // 👈 Giữ nguyên tên bảng là 'users'

@@ -470,8 +470,8 @@ function SchedulePage() {
                         rowKey="id"
                         scroll={{ x: 1400 }}
                         pagination={{
-                            pageSize: 10,
-                            showSizeChanger: true,
+                            pageSize: 5,
+                            showSizeChanger: false,
                             showTotal: (total) => `Tổng ${total} lịch học`,
                         }}
                         className="custom-table"

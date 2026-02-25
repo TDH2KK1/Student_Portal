@@ -20,7 +20,14 @@ export class ApiClient {
     setupInterceptors() {
         // Request interceptor
         this.axiosInstance.interceptors.request.use(
-            (config) => config,
+            (config) => {
+                const token = sessionStorage.getItem('token');
+                if (token) {
+                    config.headers = config.headers || {};
+                    config.headers.Authorization = `Bearer ${token}`;
+                }
+                return config;
+            },
             (error) => Promise.reject(error),
         );
 
@@ -66,7 +73,9 @@ export class ApiClient {
 
     async refreshToken() {
         try {
-            await requestRefreshToken();
+            const res = await requestRefreshToken();
+            const newToken = res?.metadata?.token;
+            if (newToken) sessionStorage.setItem('token', newToken);
             console.log('Token refreshed successfully');
         } catch (error) {
             console.error('Failed to refresh token:', error);

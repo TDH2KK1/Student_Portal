@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
     UserCheck,
     Plus,
@@ -34,12 +34,64 @@ function TeachersPage() {
     const [departments, setDepartments] = useState([]);
     const [majors, setMajors] = useState([]);
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
+    const [leftEnabledMap, setLeftEnabledMap] = useState({});
+    const scheduledLeftIdsRef = useRef(new Set());
+    const leftTimersRef = useRef({});
+    const leftBaseTimesRef = useRef({});
+    const [tick, setTick] = useState(0);
 
     useEffect(() => {
         fetchTeachers();
         fetchRoles();
         fetchDepartments();
         fetchMajors();
+    }, []);
+
+    useEffect(() => {
+        teachers.forEach((stu) => {
+            if (stu.status === 'left') {
+                const base = stu.updatedAt ? dayjs(stu.updatedAt) : stu.endDate ? dayjs(stu.endDate) : null;
+                if (!leftBaseTimesRef.current[stu.id]) {
+                    leftBaseTimesRef.current[stu.id] = base && base.isValid() ? base : dayjs();
+                } else if (base && base.isValid()) {
+                    leftBaseTimesRef.current[stu.id] = base;
+                }
+                const useBase = leftBaseTimesRef.current[stu.id];
+                if (!useBase || !useBase.isValid()) {
+                    setLeftEnabledMap((prev) => ({ ...prev, [stu.id]: false }));
+                    return;
+                }
+                const diffMonths = dayjs().diff(useBase, 'month');
+                setLeftEnabledMap((prev) => ({ ...prev, [stu.id]: diffMonths >= 6 }));
+            } else {
+                if (leftTimersRef.current[stu.id]) {
+                    clearTimeout(leftTimersRef.current[stu.id]);
+                    delete leftTimersRef.current[stu.id];
+                }
+                delete leftBaseTimesRef.current[stu.id];
+                setLeftEnabledMap((prev) => {
+                    const next = { ...prev };
+                    delete next[stu.id];
+                    return next;
+                });
+            }
+        });
+    }, [teachers]);
+
+    useEffect(() => {
+        const hasLeft = teachers.some((s) => s.status === 'left');
+        if (!hasLeft) return;
+        const i = setInterval(() => setTick((t) => t + 1), 60000);
+        return () => clearInterval(i);
+    }, [teachers]);
+
+    useEffect(() => {
+        return () => {
+            Object.values(leftTimersRef.current).forEach((t) => clearTimeout(t));
+            leftTimersRef.current = {};
+        };
     }, []);
 
     const fetchRoles = async () => {
@@ -73,9 +125,12 @@ function TeachersPage() {
         setLoading(true);
         try {
             const res = await requestGetAllUserAdmin();
-            // Filter only teachers (role === 'teacher')
-            const teacherData = res.metadata.filter((user) => user.roleName === 'teacher');
+            const teacherData = (res.metadata || [])
+                .filter((user) => user.roleName === 'teacher')
+                .sort((a, b) => a.id - b.id);
             setTeachers(teacherData);
+            const lastPage = Math.max(1, Math.ceil(teacherData.length / pageSize));
+            setTablePage((prev) => Math.min(prev, lastPage));
             setLoading(false);
         } catch (error) {
             message.error('Lỗi khi tải danh sách giảng viên');
@@ -127,17 +182,30 @@ function TeachersPage() {
                 </div>
             ),
         },
+        // {
+        //     title: 'Ngành',
+        //     dataIndex: 'majorName',
+        //     key: 'majorName',
+        //     width: 160,
+        //     render: (text) => (
+        //         <div className="flex items-center gap-2">
+        //             <BookOpen size={14} className="text-gray-400" />
+        //             <span className="text-gray-600">{text || 'Chưa phân ngành'}</span>
+        //         </div>
+        //     ),
+        // },
         {
-            title: 'Ngành',
-            dataIndex: 'majorName',
-            key: 'majorName',
-            width: 160,
-            render: (text) => (
-                <div className="flex items-center gap-2">
-                    <BookOpen size={14} className="text-gray-400" />
-                    <span className="text-gray-600">{text || 'Chưa phân ngành'}</span>
-                </div>
-            ),
+            title: 'Trạng thái',
+            dataIndex: 'status',
+            key: 'status',
+            width: 140,
+            render: (text) => {
+                const map = {
+                    active: 'Đang làm',
+                    left: 'Nghỉ việc',
+                };
+                return <span className="text-gray-700">{map[text] || 'Chưa có'}</span>;
+            },
         },
         {
             title: 'Ngày sinh',
@@ -152,26 +220,77 @@ function TeachersPage() {
             ),
         },
         {
+            title: 'Số ngày nghỉ',
+            key: 'daysOff',
+            width: 120,
+            render: (_, record) => {
+                if (record.status !== 'left') return 'Không có';
+                const baseRef = leftBaseTimesRef.current[record.id];
+                let base = baseRef;
+                if (!base) {
+                    const end = record.endDate ? dayjs(record.endDate) : null;
+                    const statusUpdated = record.updatedAt ? dayjs(record.updatedAt) : null;
+                    if (end && end.isValid() && statusUpdated && statusUpdated.isValid()) {
+                        base = statusUpdated.isAfter(end) ? statusUpdated : end;
+                    } else if (end && end.isValid()) {
+                        base = end;
+                    } else if (statusUpdated && statusUpdated.isValid()) {
+                        base = statusUpdated;
+                    }
+                }
+                if (!base || !base.isValid()) return 0;
+                void tick;
+
+                const diffMonths = dayjs().diff(base, 'month');
+                if (diffMonths >= 1) {
+                    const afterMonths = base.add(diffMonths, 'month').startOf('day');
+                    const today = dayjs().startOf('day'); 
+                    const diffDays = today.diff(afterMonths, 'day'); 
+                    if (diffDays >= 1) { 
+                        return `${diffMonths} tháng ${diffDays} ngày`; 
+                    }
+                    return `${diffMonths} tháng 1 ngày`;
+                };
+                
+                const diffDays = dayjs().startOf('day').diff(base.startOf('day'), 'day');
+                return `${Math.max(0, diffDays)} ngày`;
+            },
+        },
+        {
             title: 'Thao tác',
             key: 'actions',
             width: 100,
             fixed: 'right',
-            render: (_, record) => (
-                <div className="flex gap-2">
-                    <button
-                        className="p-2 hover:bg-blue-50 rounded-lg transition-colors"
-                        onClick={() => handleEdit(record)}
-                    >
-                        <Edit2 size={16} className="text-blue-500" />
-                    </button>
-                    <button
-                        className="p-2 hover:bg-red-50 rounded-lg transition-colors"
-                        onClick={() => handleDelete(record)}
-                    >
-                        <Trash2 size={16} className="text-red-500" />
-                    </button>
-                </div>
-            ),
+            render: (_, record) => {
+                const persistentDisabled = ['active'].includes(record.status);
+                const base =
+                    leftBaseTimesRef.current[record.id] ||
+                    (record.updatedAt ? dayjs(record.updatedAt) : record.endDate ? dayjs(record.endDate) : null);
+                const months = base && base.isValid() ? dayjs().diff(base, 'month') : 0;
+                const leftDisabled = record.status === 'left' && months < 6;
+                const deleteDisabled = persistentDisabled || leftDisabled;
+                return (
+                    <div className="flex gap-2">
+                        <button
+                            className="p-2 hover:bg-blue-50 rounded-lg transition-colors"
+                            onClick={() => handleEdit(record)}
+                        >
+                            <Edit2 size={16} className="text-blue-500" />
+                        </button>
+                        <button
+                            className={
+                                deleteDisabled
+                                    ? 'p-2 rounded-lg transition-colors opacity-50 cursor-not-allowed'
+                                    : 'p-2 hover:bg-red-50 rounded-lg transition-colors'
+                            }
+                            onClick={() => handleDelete(record)}
+                            disabled={deleteDisabled}
+                        >
+                            <Trash2 size={16} className="text-red-500" />
+                        </button>
+                    </div>
+                );
+            },
         },
     ];
 
@@ -184,7 +303,10 @@ function TeachersPage() {
             address: record.address,
             birthDay: record.birthDay ? dayjs(record.birthDay) : null,
             departmentId: record.departmentId,
-            majorId: record.majorId,
+            // majorId: record.majorId,
+            startDate: record.startDate ? dayjs(record.startDate) : null,
+            endDate: record.endDate ? dayjs(record.endDate) : null,
+            status: record.status || 'active',
         });
         setIsModalOpen(true);
     };
@@ -213,6 +335,7 @@ function TeachersPage() {
     const handleAddNew = () => {
         setEditingTeacher(null);
         form.resetFields();
+        form.setFieldsValue({ status: 'active' });
         setIsModalOpen(true);
     };
 
@@ -225,6 +348,9 @@ function TeachersPage() {
                         ...values,
                         roleId: roles.find((role) => role.name === 'teacher').id, // Always set role as 'teacher' for teachers
                         birthDay: values.birthDay ? values.birthDay.format('YYYY-MM-DD') : null,
+                        startDate: values.startDate ? values.startDate.format('YYYY-MM-DD') : null,
+                        endDate: values.endDate ? values.endDate.format('YYYY-MM-DD') : null,
+                        status: values.status || 'active',
                     };
 
                     if (editingTeacher) {
@@ -238,7 +364,10 @@ function TeachersPage() {
                     setIsModalOpen(false);
                     form.resetFields();
                     setEditingTeacher(null);
-                    fetchTeachers();
+                    const totalAfter = teachers.length + (editingTeacher ? 0 : 1);
+                    const lastPageAfter = Math.max(1, Math.ceil(totalAfter / pageSize));
+                    setTablePage(lastPageAfter);
+                    await fetchTeachers();
                 } catch (error) {
                     message.error(error.response?.data?.message || 'Có lỗi xảy ra');
                 }
@@ -260,9 +389,21 @@ function TeachersPage() {
             teacher.email.toLowerCase().includes(searchText.toLowerCase()) ||
             (teacher.phone && teacher.phone.includes(searchText)) ||
             (teacher.address && teacher.address.toLowerCase().includes(searchText.toLowerCase())) ||
-            (teacher.departmentName && teacher.departmentName.toLowerCase().includes(searchText.toLowerCase())) ||
-            (teacher.majorName && teacher.majorName.toLowerCase().includes(searchText.toLowerCase())),
+            (teacher.departmentName && teacher.departmentName.toLowerCase().includes(searchText.toLowerCase())),
+        // (teacher.majorName && teacher.majorName.toLowerCase().includes(searchText.toLowerCase())),
     );
+
+    const hasLeft = filteredTeachers.some((t) => t.status === 'left');
+    const columnsToRender = hasLeft ? columns : columns.filter((c) => c.key !== 'daysOff');
+
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(filteredTeachers.length / pageSize));
+        if (tablePage > maxPage) setTablePage(maxPage);
+    }, [pageSize, tablePage, filteredTeachers.length]);
+
+    useEffect(() => {
+        setTablePage(1);
+    }, [searchText]);
 
     return (
         <div className="p-8 min-h-screen" style={{ background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)' }}>
@@ -371,15 +512,18 @@ function TeachersPage() {
             {/* Table */}
             <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
                 <Table
-                    columns={columns}
+                    columns={columnsToRender}
                     dataSource={filteredTeachers}
                     loading={loading}
                     rowKey="id"
                     scroll={{ x: 1200 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredTeachers.length,
                         showTotal: (total) => `Tổng ${total} giảng viên`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />
@@ -460,7 +604,7 @@ function TeachersPage() {
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
-                        <Form.Item name="departmentId" label="Khoa">
+                        <Form.Item name="departmentId" label="Khoa" className="col-span-2">
                             <Select
                                 placeholder="Chọn khoa"
                                 size="large"
@@ -476,7 +620,7 @@ function TeachersPage() {
                             </Select>
                         </Form.Item>
 
-                        <Form.Item name="majorId" label="Ngành">
+                        {/* <Form.Item name="majorId" label="Ngành">
                             <Select
                                 placeholder="Chọn ngành"
                                 size="large"
@@ -490,11 +634,59 @@ function TeachersPage() {
                                     </Select.Option>
                                 ))}
                             </Select>
+                        </Form.Item> */}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <Form.Item name="startDate" label="Ngày bắt đầu làm việc">
+                            <DatePicker
+                                placeholder="Chọn ngày bắt đầu"
+                                size="large"
+                                style={{ width: '100%' }}
+                                format="DD/MM/YYYY"
+                            />
+                        </Form.Item>
+
+                        <Form.Item
+                            name="endDate"
+                            label="Ngày kết thúc làm việc"
+                            dependencies={['status']}
+                            rules={[
+                                ({ getFieldValue }) => ({
+                                    validator(_, value) {
+                                        if (getFieldValue('status') === 'left') {
+                                            if (!value)
+                                                return Promise.reject(
+                                                    new Error('Vui lòng chọn ngày kết thúc khi nghỉ việc'),
+                                                );
+                                            if (dayjs(value).isAfter(dayjs(), 'day'))
+                                                return Promise.reject(
+                                                    new Error('Ngày kết thúc không sau ngày hiện tại'),
+                                                );
+                                        }
+                                        return Promise.resolve();
+                                    },
+                                }),
+                            ]}
+                        >
+                            <DatePicker
+                                placeholder="Chọn ngày kết thúc"
+                                size="large"
+                                style={{ width: '100%' }}
+                                format="DD/MM/YYYY"
+                            />
                         </Form.Item>
                     </div>
 
                     <Form.Item name="address" label="Địa chỉ">
                         <Input placeholder="VD: Hà Nội" size="large" />
+                    </Form.Item>
+
+                    <Form.Item name="status" label="Trạng thái">
+                        <Select placeholder="Chọn trạng thái" size="large">
+                            <Select.Option value="active">Đang làm</Select.Option>
+                            <Select.Option value="left">Nghỉ việc</Select.Option>
+                        </Select>
                     </Form.Item>
 
                     {!editingTeacher && (

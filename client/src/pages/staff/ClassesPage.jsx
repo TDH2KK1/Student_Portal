@@ -15,6 +15,8 @@ function ClassesPage() {
     const [loading, setLoading] = useState(false);
     const [userRole, setUserRole] = useState('');
     const [form] = Form.useForm();
+    const pageSize = 5;
+    const [tablePage, setTablePage] = useState(1);
 
     useEffect(() => {
         fetchClasses();
@@ -315,9 +317,12 @@ function ClassesPage() {
                     rowKey="id"
                     scroll={{ x: 1000 }}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        current: tablePage,
+                        pageSize: pageSize,
+                        showSizeChanger: false,
+                        total: filteredClasses.length,
                         showTotal: (total) => `Tổng ${total} lớp`,
+                        onChange: (page) => setTablePage(page),
                     }}
                     className="custom-table"
                 />

@@ -22,17 +22,17 @@ function ContactPage() {
     const [loading, setLoading] = useState(false);
     const [form] = Form.useForm();
 
-    const onFinish = (values) => {
-        setLoading(true);
-        console.log('Feedback received:', values);
+    // const onFinish = (values) => {
+    //     setLoading(true);
+    //     console.log('Feedback received:', values);
 
-        // Simulate API call
-        setTimeout(() => {
-            message.success('Cảm ơn bạn đã gửi phản hồi! Chúng tôi sẽ phản hồi trong thời gian sớm nhất.');
-            form.resetFields();
-            setLoading(false);
-        }, 1500);
-    };
+    //     // Simulate API call
+    //     setTimeout(() => {
+    //         message.success('Cảm ơn bạn đã gửi phản hồi! Chúng tôi sẽ phản hồi trong thời gian sớm nhất.');
+    //         form.resetFields();
+    //         setLoading(false);
+    //     }, 1500);
+    // };
 
     const mapQuery = '180 Cao Lỗ, Phường Chánh Hưng, Tp. Hồ Chí Minh';
 
@@ -41,19 +41,16 @@ function ContactPage() {
             icon: <MapPin className="text-[#a11c2d]" size={24} />,
             title: 'Địa chỉ trụ sở',
             content: '180 Cao Lỗ, Phường Chánh Hưng, Tp. Hồ Chí Minh',
-            link: '#',
         },
         {
             icon: <Phone className="text-[#a11c2d]" size={24} />,
             title: 'Số điện thoại',
-            content: '024 3869 4242',
-            link: 'tel:02438694242',
+            content: '055 994 9193',
         },
         {
             icon: <Mail className="text-[#a11c2d]" size={24} />,
             title: 'Email hỗ trợ',
-            content: 'ccpr@hust.edu.vn',
-            link: 'mailto:ccpr@hust.edu.vn',
+            content: '@stu.edu.vn',
         },
         {
             icon: <Clock className="text-[#a11c2d]" size={24} />,
@@ -84,7 +81,7 @@ function ContactPage() {
             <div className="max-w-7xl mx-auto px-6 -mt-16 relative z-20">
                 <Row gutter={[32, 32]}>
                     {/* Contact Details */}
-                    <Col xs={24} lg={9}>
+                    <Col xs={24} lg={24}>
                         <Card className="shadow-2xl rounded-3xl border-none h-full overflow-hidden">
                             <div className="p-4">
                                 <h2 className="text-2xl font-black text-gray-900 mb-8 flex items-center gap-3">
@@ -104,44 +101,19 @@ function ContactPage() {
                                                 <h4 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-1">
                                                     {item.title}
                                                 </h4>
-                                                {item.link ? (
-                                                    <a
-                                                        href={item.link}
-                                                        className="text-lg font-bold text-gray-800 hover:text-[#a11c2d] transition-colors leading-tight"
-                                                    >
-                                                        {item.content}
-                                                    </a>
-                                                ) : (
-                                                    <p className="text-lg font-bold text-gray-800 leading-tight">
-                                                        {item.content}
-                                                    </p>
-                                                )}
+                                                <p className="text-lg font-bold text-gray-800 leading-tight">
+                                                    {item.content}
+                                                </p>
                                             </div>
                                         </div>
                                     ))}
                                 </Space>
-
-                                <div className="mt-16 pt-8 border-t border-gray-100">
-                                    <iframe
-                                        className="mb-4"
-                                        src={`https://www.google.com/maps?q=${encodeURIComponent(
-                                            mapQuery,
-                                        )}&output=embed`}
-                                        width="100%"
-                                        height="250"
-                                        style={{ border: 0, borderRadius: '8px' }}
-                                        allowFullScreen
-                                        loading="lazy"
-                                        referrerPolicy="no-referrer-when-downgrade"
-                                        title="Property Location"
-                                    />
-                                </div>
                             </div>
                         </Card>
                     </Col>
 
                     {/* Feedback Form */}
-                    <Col xs={24} lg={15}>
+                    {/* <Col xs={24} lg={15}>
                         <Card className="shadow-2xl rounded-3xl border-none h-full bg-white p-4">
                             <div className="mb-10">
                                 <h2 className="text-3xl font-black text-gray-900 mb-2">Gửi phản hồi cho chúng tôi</h2>
@@ -226,7 +198,7 @@ function ContactPage() {
                                 </Form.Item>
                             </Form>
                         </Card>
-                    </Col>
+                    </Col> */}
                 </Row>
 
                 {/* FAQ Section */}
@@ -276,15 +248,15 @@ function ContactPage() {
 
                 {/* Map Section */}
                 <section className="mt-32 rounded-[3rem] overflow-hidden shadow-3xl h-[500px] border-8 border-white p-0">
-                    <iframe
-                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3724.729700301413!2d105.840744615332!3d21.0034893940173!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3135ac76ccab6dd3%3A0x67647346597d84d4!2zQsOhY2ggS2hvYSBIw6AgTuG7mWk!5e0!3m2!1svi!2s!4v1655888888888!5m2!1svi!2s"
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0 }}
-                        allowFullScreen=""
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                    ></iframe>
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.954342045191!2d106.6752518103194!3d10.73800245985772!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752f62a90e5dbd%3A0x674d5126513db295!2zVHLGsOG7nW5nIMSQ4bqhaSBo4buNYyBDw7RuZyBuZ2jhu4cgU8OgaSBHw7Ju!5e0!3m2!1svi!2s!4v1766165049687!5m2!1svi!2s" 
+                        width="100%" 
+                        height="100%" 
+                        style={{ border: 0 }} 
+                        allowFullScreen="" 
+                        loading="lazy" 
+                        referrerPolicy="no-referrer-when-downgrade">
+                    </iframe>
                 </section>
             </div>
         </div>

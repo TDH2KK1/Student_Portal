@@ -44,21 +44,21 @@ function HomePage() {
                             và con người để xây dựng môi trường giáo dục đẳng cấp quốc tế.
                         </p>
                         <div className="flex flex-wrap gap-4">
-                            <Link to="/login">
+                            {/* <Link to="/login">
                                 <Button
                                     size="large"
                                     className="bg-yellow-500 hover:bg-yellow-400 border-none text-red-900 font-bold h-14 px-8 rounded-lg flex items-center gap-2 text-lg shadow-xl translate-y-0 hover:-translate-y-1 transition-all"
                                 >
                                     Bắt đầu ngay <ArrowRight size={20} />
                                 </Button>
-                            </Link>
-                            <Button
+                            </Link> */}
+                            {/* <Button
                                 size="large"
                                 ghost
                                 className="h-14 px-8 rounded-lg border-2 text-lg font-semibold hover:bg-white/10 transition-all"
                             >
                                 Tìm hiểu thêm
-                            </Button>
+                            </Button> */}
                         </div>
                     </div>
                 </div>
@@ -113,7 +113,7 @@ function HomePage() {
             </section>
 
             {/* News & Events */}
-            <section className="bg-white py-20 border-y border-gray-100">
+            {/* <section className="bg-white py-20 border-y border-gray-100">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="flex justify-between items-end mb-12">
                         <div>
@@ -194,7 +194,7 @@ function HomePage() {
                         </Col>
                     </Row>
                 </div>
-            </section>
+            </section> */}
 
             {/* Stats Section */}
             <section className="py-20 bg-gradient-to-br from-[#a11c2d] to-[#7f1624] text-white">
@@ -250,14 +250,14 @@ function HomePage() {
                         <p className="text-gray-400 text-xl mb-10 max-w-xl mx-auto relative z-10">
                             Hãy trở thành một phần của cộng đồng học thuật năng động và sáng tạo bậc nhất.
                         </p>
-                        <div className="flex justify-center gap-4 relative z-10">
+                        {/* <div className="flex justify-center gap-4 relative z-10">
                             <Button
                                 size="large"
                                 className="bg-[#a11c2d] hover:bg-[#b51e35] border-none text-white font-bold h-14 px-10 rounded-xl text-lg"
                             >
                                 Tìm hiểu tuyển sinh
                             </Button>
-                        </div>
+                        </div> */}
                     </div>
                 </div>
             </section>

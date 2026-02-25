@@ -53,7 +53,27 @@ export const requestUpdateTeacher = async (id, data) => {
     return res.data;
 };
 
+export const requestUpdateStaff = async (id, data) => {
+    const res = await request.put(`${apiUser}/admin/staff/${id}`, data);
+    return res.data;
+};
+
 export const requestUpdateProfile = async (data) => {
     const res = await apiClient.put(`${apiUser}/profile`, data);
+    return res.data;
+};
+
+export const requestChangePassword = async (data) => {
+    const res = await apiClient.put(`${apiUser}/change-password`, data);
+    return res.data;
+};
+
+export const requestForgotPassword = async (email) => {
+    const res = await request.post(`${apiUser}/forgot-password`, { email });
+    return res.data;
+};
+
+export const requestResetPassword = async (payload) => {
+    const res = await request.post(`${apiUser}/reset-password`, payload);
     return res.data;
 };

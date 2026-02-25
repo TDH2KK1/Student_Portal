@@ -4,14 +4,42 @@ const { Created, OK } = require('../core/success.response');
 class CoursesController {
     async createCourse(req, res) {
         const { courseCode, courseName, description, departmentId, majorId, credit, semester } = req.body;
+
+        const c = Number(credit);
+        const s = Number(semester);
+        const existingCourseName = await CoursesService.findByName(courseName);
+        const existingCourseID = await CoursesService.findByCode(courseCode);
+
+        // Kiểm tra giá trị tín chỉ và học kỳ
+        if (Number.isNaN(c) || c < 0 || c > 10) {
+            throw new (require('../core/error.response').BadRequestError)('Số tín chỉ phải từ 0 đến 10');
+        }
+        if (Number.isNaN(s) || s < 1 || s > 3) {
+            throw new (require('../core/error.response').BadRequestError)('Học kỳ phải từ 1 đến 3');
+        }
+
+        // Kiểm tra trùng mã môn học
+        if (existingCourseID) {
+            throw new (require('../core/error.response').BadRequestError)(
+                'Mã môn học đã tồn tại, vui lòng nhập mã khác',
+            );
+        }
+
+        // Kiểm tra trùng tên môn học
+        if (existingCourseName) {
+            throw new (require('../core/error.response').BadRequestError)(
+                'Tên môn học đã tồn tại, vui lòng nhập tên khác',
+            );
+        }
+
         const course = await CoursesService.createCourse(
             courseCode,
             courseName,
             description,
             departmentId,
             majorId,
-            credit,
-            semester,
+            c,
+            s,
         );
         new Created({
             message: 'Tạo khóa học thành công',
@@ -32,6 +60,23 @@ class CoursesController {
     async updateCourse(req, res) {
         const { id } = req.params;
         const { courseCode, courseName, description, departmentId, majorId, credit, semester } = req.body;
+        const c = Number(credit);
+        const s = Number(semester);
+        if (Number.isNaN(c) || c < 0 || c > 10) {
+            throw new (require('../core/error.response').BadRequestError)('Số tín chỉ phải từ 0 đến 10');
+        }
+        if (Number.isNaN(s) || s < 1 || s > 3) {
+            throw new (require('../core/error.response').BadRequestError)('Học kỳ phải từ 1 đến 3');
+        }
+
+        // Kiểm tra trùng tên môn học (trừ chính nó)
+        const existingCourse = await CoursesService.findByName(courseName);
+        if (existingCourse && existingCourse.id !== id) {
+            throw new (require('../core/error.response').BadRequestError)(
+                'Tên môn học đã tồn tại, vui lòng nhập tên khác',
+            );
+        }
+
         const course = await CoursesService.updateCourse(
             id,
             courseCode,
@@ -39,8 +84,8 @@ class CoursesController {
             description,
             departmentId,
             majorId,
-            credit,
-            semester,
+            c,
+            s,
         );
         new OK({
             message: 'Cập nhật khóa học thành công',

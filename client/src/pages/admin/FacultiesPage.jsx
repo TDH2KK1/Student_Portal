@@ -216,8 +216,8 @@ function FacultiesPage() {
                     columns={columns}
                     dataSource={faculties}
                     pagination={{
-                        pageSize: 10,
-                        showSizeChanger: true,
+                        pageSize: 5,
+                        showSizeChanger: false,
                         showTotal: (total) => `Tổng ${total} khoa`,
                     }}
                     className="custom-table"
@@ -269,4 +269,3 @@ function FacultiesPage() {
 }
 
 export default FacultiesPage;
-

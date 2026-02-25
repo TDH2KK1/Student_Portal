@@ -4,10 +4,14 @@ const { connect } = require('../config/connectDB');
 const otp = connect.define(
     'otps',
     {
+        id: {
+            type: DataTypes.UUID,
+            defaultValue: DataTypes.UUIDV4,
+            primaryKey: true,
+        },
         email: {
             type: DataTypes.STRING,
             allowNull: false,
-            unique: true,
         },
         otp: {
             type: DataTypes.STRING,
@@ -20,6 +24,14 @@ const otp = connect.define(
     },
     {
         freezeTableName: true,
+        timestamps: true,
+        indexes: [
+            {
+                unique: true,
+                fields: ['email', 'type'],
+                name: 'uniq_email_type',
+            },
+        ],
     },
 );
 
